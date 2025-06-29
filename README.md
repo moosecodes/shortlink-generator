@@ -93,4 +93,4 @@ composer format
 
 ## 🪪 License
 
-MIT © [Mustafa](https://github.com/moosecodes)
+MIT © [moosecodes](https://github.com/moosecodes)
