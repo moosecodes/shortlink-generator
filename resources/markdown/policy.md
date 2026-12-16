@@ -9,6 +9,7 @@ _Last updated: December 16, 2026_
 **When you create an account**
 
 - Your name, email address and a hashed password.
+- When you confirmed your email address. You need to confirm it before you can create links.
 - Optional: a profile photo and two-factor authentication settings.
 
 **When you create a link**
@@ -50,16 +51,17 @@ Your light or dark theme choice is stored in your browser's local storage and ne
 ## Third-party services
 
 - **Stripe** processes payments if you subscribe. We don't store card numbers.
+- **Resend** delivers our emails, such as address verification and password resets. It receives your email address and the message content.
 - **Google Maps** displays the visitor map on analytics pages. Google receives your browser's request to load the map, and the map markers show approximate visitor locations, never IP addresses.
 
 ## Who can see your data
 
 - Link analytics are visible only to the account that owns the link.
-- Links created on the home page without an account have no owner, so nobody can view their analytics.
+- Links could once be created without an account. Those older links have no owner, so nobody can view their analytics.
 
 ## Retention and deletion
 
-- **Guest links** expire 30 days after they are created.
+- **Links made without an account** (no longer possible) expire 30 days after they were created.
 - **Account deletion:** you can delete your account at any time from your profile. This permanently removes your account, your links and their analytics.
 
 ## Contact

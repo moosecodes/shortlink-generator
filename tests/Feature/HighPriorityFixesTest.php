@@ -106,13 +106,20 @@ class HighPriorityFixesTest extends TestCase
         $this->get('/' . $link->short_code)->assertRedirect('https://example.com');
     }
 
-    public function test_guest_links_expire_after_30_days(): void
+    public function test_links_stop_redirecting_once_expired(): void
     {
-        $link = Shortlink::find(
-            $this->postJson('/api/shortlinks/free', ['target_url' => 'https://example.com'])->assertCreated()->json('id')
-        );
+        // Only guest links (no longer created) had an expiry; existing ones still honour it.
+        $link = Shortlink::create([
+            'user_id' => null,
+            'short_code' => 'expiring',
+            'target_url' => 'https://example.com',
+            'short_url' => 'http://localhost/expiring',
+            'hash' => Str::random(16),
+            'is_active' => true,
+            'expires_at' => now()->addDays(30),
+        ]);
 
-        $this->assertEqualsWithDelta(now()->addDays(30)->timestamp, $link->expires_at->timestamp, 5);
+        $this->get('/' . $link->short_code)->assertRedirect();
 
         $this->travel(31)->days();
         $this->get('/' . $link->short_code)->assertStatus(410);

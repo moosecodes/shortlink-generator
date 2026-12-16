@@ -71,37 +71,21 @@ class CriticalFixesTest extends TestCase
         $this->assertSame(['keep'], $link->metadatas()->pluck('meta_key')->all());
     }
 
-    // --- Guest links from the landing page ---
+    // --- Guest links made before sign-in was required ---
 
-    public function test_guest_can_create_free_link(): void
+    public function test_existing_guest_link_still_redirects(): void
     {
-        $response = $this->postJson('/api/shortlinks/free', ['target_url' => 'https://example.com'])
-            ->assertCreated();
-
-        $link = Shortlink::findOrFail($response->json('id'));
-        $this->assertNull($link->user_id);
-        $this->assertTrue((bool) $link->is_active);
-        $this->assertSame(config('app.url') . '/' . $link->short_code, $response->json('short_url'));
-    }
-
-    public function test_guest_cannot_choose_short_code_or_metadata(): void
-    {
-        $response = $this->postJson('/api/shortlinks/free', [
+        Shortlink::create([
+            'user_id' => null,
+            'short_code' => 'oldguest',
             'target_url' => 'https://example.com',
-            'custom_short_code' => 'guestpick',
-            'metadatas' => [['meta_key' => 'a', 'meta_value' => 'b']],
-        ])->assertCreated();
+            'short_url' => 'http://localhost/oldguest',
+            'hash' => Str::random(16),
+            'is_active' => true,
+            'expires_at' => now()->addDays(5),
+        ]);
 
-        $this->assertNotSame('guestpick', $response->json('short_code'));
-        $this->assertDatabaseCount('metadatas', 0);
-    }
-
-    public function test_guest_link_redirects(): void
-    {
-        $code = $this->postJson('/api/shortlinks/free', ['target_url' => 'https://example.com'])
-            ->json('short_code');
-
-        $this->get('/' . $code)->assertRedirect();
+        $this->get('/oldguest')->assertRedirect('https://example.com');
     }
 
     // --- Long URLs, referrers and user agents ---
