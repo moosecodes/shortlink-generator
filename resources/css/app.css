@@ -50,8 +50,14 @@
     background-color: transparent !important;
     border: 0 !important;
     box-shadow: none !important;
-    padding-left: 0;
-    padding-right: 0;
+}
+
+/* Restore Vuetify's field padding, which the plugin's input padding overrides. */
+.v-field input.v-field__input,
+.v-field textarea.v-field__input {
+    padding-top: var(--v-field-input-padding-top);
+    padding-bottom: var(--v-field-input-padding-bottom);
+    padding-inline: var(--v-field-padding-start) var(--v-field-padding-end);
 }
 
 .v-field input:focus,

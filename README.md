@@ -11,11 +11,18 @@ Users create short links with optional custom codes and UTM parameters, share th
 ![MySQL](https://img.shields.io/badge/MySQL-8-4479A1?logo=mysql&logoColor=white)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
-<!--
-  Add screenshots here before sharing the repo, e.g.:
-  ![Dashboard](docs/screenshots/dashboard.png)
-  ![Link analytics](docs/screenshots/analytics.png)
--->
+![Link analytics: stat tiles and a daily clicks chart](docs/screenshots/analytics.png)
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/dashboard.png" alt="Dashboard with summary tiles and top links"><br><sub><b>Dashboard</b>: totals and top links</sub></td>
+    <td width="50%"><img src="docs/screenshots/links-light.png" alt="Links page in the light theme"><br><sub><b>Links</b>: search, filters and a pause switch (light theme)</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/create-link.png" alt="Create link form with UTM parameters and a live preview"><br><sub><b>Create link</b>: custom code, UTM parameters and a live redirect preview</sub></td>
+    <td width="50%"><img src="docs/screenshots/landing.png" alt="Landing page with the guest link shortener"><br><sub><b>Landing page</b>: shorten a link or get a QR code without an account</sub></td>
+  </tr>
+</table>
 
 ---
 
