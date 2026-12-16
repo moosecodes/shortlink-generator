@@ -46,7 +46,7 @@ class LinkClicksOverTime extends Controller
     private function aggregateClicksByDay($clicks)
     {
         return $clicks->groupBy(function ($click) {
-            return $click->created_at->format('Y-m-d');
+            return $click->clicked_at->format('Y-m-d');
         })->map(function ($group) {
             return $group->count();
         });
