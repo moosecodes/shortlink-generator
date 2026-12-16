@@ -1,57 +1,35 @@
 <script setup>
 import ApplicationMark from '@/Components/ApplicationMark.vue';
 import Banner from '@/Components/Banner.vue';
-import { Head, Link, router } from '@inertiajs/vue3';
+import NavigationDrawer from '@/Components/Navigation/NavigationDrawer.vue';
+import { useThemeToggle } from '@/utils/theme';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
 import {
     VApp,
     VAppBar,
-    VAppBarTitle,
     VAvatar,
     VBtn,
-    VContainer,
     VDivider,
-    VFooter,
     VIcon,
     VImg,
     VList,
     VListItem,
-    VListItemTitle,
-    VListSubheader,
     VMain,
     VMenu,
     VSpacer,
-} from 'vuetify/lib/components/index.mjs';
-
-import NavigationDrawer from '@/Components/Navigation/NavigationDrawer.vue';
-import { useTheme } from 'vuetify';
+} from 'vuetify/components';
 
 defineProps({
     title: String,
 });
 
-const theme = useTheme();
+const page = usePage();
+const user = computed(() => page.props.auth.user);
+const { theme, toggleTheme } = useThemeToggle();
+const isDark = computed(() => theme.global.current.value.dark);
 
-const toggleTheme = () => {
-    theme.global.name.value = theme.global.current.value.dark
-        ? 'light'
-        : 'dark';
-};
-
-const switchToTeam = (team) => {
-    router.put(
-        route('current-team.update'),
-        {
-            team_id: team.id,
-        },
-        {
-            preserveState: false,
-        },
-    );
-};
-
-const logout = () => {
-    router.post(route('logout'));
-};
+const logout = () => router.post(route('logout'));
 </script>
 
 <template>
@@ -60,120 +38,63 @@ const logout = () => {
 
         <Banner />
 
-        <!-- Rest of the template remains the same -->
-        <v-app-bar elevation="2">
-            <v-app-bar-title>
-                <Link
-                    :href="route('landingPage')"
-                    class="d-flex align-center text-decoration-none"
-                >
-                    <ApplicationMark
-                        class="d-inline-block"
-                        style="height: 36px"
-                    />
-                </Link>
-            </v-app-bar-title>
+        <v-app-bar flat height="64" class="app-bar">
+            <Link
+                :href="route('dashboard')"
+                class="d-flex align-center ga-2 text-decoration-none ml-4"
+            >
+                <ApplicationMark style="height: 30px; width: 30px" />
+                <span class="text-h6 font-weight-bold text-high-emphasis">
+                    Shortlink
+                </span>
+            </Link>
 
             <v-spacer />
 
-            <!-- Teams Dropdown -->
-            <v-menu v-if="$page.props.jetstream.hasTeamFeatures">
-                <template v-slot:activator="{ props }">
-                    <v-btn variant="text" v-bind="props">
-                        {{ $page.props.auth.user.current_team.name }}
-                        <v-icon>mdi-chevron-down</v-icon>
-                    </v-btn>
-                </template>
+            <v-btn
+                color="primary"
+                variant="flat"
+                prepend-icon="mdi-plus"
+                class="mr-2"
+                :href="route('link.create')"
+            >
+                New link
+            </v-btn>
 
-                <v-list>
-                    <v-list-subheader>Manage Team</v-list-subheader>
+            <v-btn
+                :icon="isDark ? 'mdi-weather-sunny' : 'mdi-weather-night'"
+                variant="text"
+                :aria-label="isDark ? 'Switch to light theme' : 'Switch to dark theme'"
+                @click="toggleTheme"
+            />
 
-                    <v-list-item
-                        :href="
-                            route(
-                                'teams.show',
-                                $page.props.auth.user.current_team,
-                            )
-                        "
-                        title="Team Settings"
-                    />
-
-                    <v-list-item
-                        v-if="$page.props.jetstream.canCreateTeams"
-                        :href="route('teams.create')"
-                        title="Create New Team"
-                    />
-
-                    <v-divider
-                        v-if="$page.props.auth.user.all_teams.length > 1"
-                    />
-
-                    <template v-if="$page.props.auth.user.all_teams.length > 1">
-                        <v-list-subheader>Switch Teams</v-list-subheader>
-
-                        <v-list-item
-                            v-for="team in $page.props.auth.user.all_teams"
-                            :key="team.id"
-                            @click="switchToTeam(team)"
-                        >
-                            <template v-slot:prepend>
-                                <v-icon
-                                    v-if="
-                                        team.id ==
-                                        $page.props.auth.user.current_team_id
-                                    "
-                                    color="success"
-                                >
-                                    mdi-check-circle
-                                </v-icon>
-                            </template>
-                            <v-list-item-title>{{
-                                team.name
-                            }}</v-list-item-title>
-                        </v-list-item>
-                    </template>
-                </v-list>
-            </v-menu>
-
-            <!-- User Dropdown -->
-            <v-menu>
-                <template v-slot:activator="{ props }">
-                    <v-btn variant="text" v-bind="props">
-                        <v-avatar
-                            v-if="$page.props.jetstream.managesProfilePhotos"
-                            size="32"
-                        >
-                            <v-img
-                                :src="$page.props.auth.user.profile_photo_url"
-                                :alt="$page.props.auth.user.name"
-                            />
+            <v-menu location="bottom end">
+                <template #activator="{ props }">
+                    <v-btn v-bind="props" variant="text" class="mr-2 px-2" height="44">
+                        <v-avatar size="32" class="mr-2">
+                            <v-img :src="user.profile_photo_url" :alt="user.name" />
                         </v-avatar>
-                        <span v-else>{{ $page.props.auth.user.name }}</span>
-                        <v-icon>mdi-chevron-down</v-icon>
+                        <span class="d-none d-sm-inline text-body-2">{{ user.name }}</span>
+                        <v-icon icon="mdi-chevron-down" size="18" class="ml-1" />
                     </v-btn>
                 </template>
 
-                <v-list>
-                    <v-list-subheader>Manage Account</v-list-subheader>
-
+                <v-list density="compact" min-width="220" class="py-2">
+                    <v-list-item :title="user.name" :subtitle="user.email" />
+                    <v-divider class="my-2" />
                     <v-list-item
-                        :href="route('profile.show')"
+                        prepend-icon="mdi-account-outline"
                         title="Profile"
+                        :href="route('profile.show')"
                     />
-
                     <v-list-item
                         v-if="$page.props.jetstream.hasApiFeatures"
+                        prepend-icon="mdi-key-outline"
+                        title="API tokens"
                         :href="route('api-tokens.index')"
-                        title="API Tokens"
                     />
-
-                    <v-divider />
-
-                    <v-list-item @click="toggleTheme" title="Toggle Theme" />
-
-                    <v-divider />
-
-                    <v-list-item @click="logout" title="Log Out" />
+                    <v-divider class="my-2" />
+                    <v-list-item prepend-icon="mdi-logout" title="Log out" @click="logout" />
                 </v-list>
             </v-menu>
         </v-app-bar>
@@ -181,15 +102,16 @@ const logout = () => {
         <NavigationDrawer />
 
         <v-main>
-            <div class="mx-auto max-w-7xl py-12 sm:px-6 lg:px-8">
-                <v-container>
-                    <slot />
-                </v-container>
+            <div class="mx-auto px-4 py-8 px-sm-6 px-lg-8" style="max-width: 1200px">
+                <slot />
             </div>
         </v-main>
-
-        <v-footer>
-            <!-- Footer content here -->
-        </v-footer>
     </v-app>
 </template>
+
+<style scoped>
+.app-bar {
+    border-bottom: 1px solid rgb(var(--v-theme-border)) !important;
+    background: rgb(var(--v-theme-background)) !important;
+}
+</style>

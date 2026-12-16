@@ -1,13 +1,19 @@
 <script setup>
-import { VRow, VCol } from 'vuetify/lib/components/index.mjs';
+defineProps({
+    title: String,
+    subtitle: String,
+});
 </script>
 
 <template>
-    <v-row>
-        <v-col cols="12" md="12">
-            <p class="text-3xl font-semibold">
-                {{ $page.props.title }}
-            </p>
-        </v-col>
-    </v-row>
+    <div class="d-flex flex-wrap align-center justify-space-between ga-4 mb-8">
+        <div class="min-w-0">
+            <slot name="eyebrow" />
+            <h1 class="text-h4 font-weight-bold">{{ title ?? $page.props.title }}</h1>
+            <p v-if="subtitle" class="text-body-1 text-muted mt-1">{{ subtitle }}</p>
+        </div>
+        <div class="d-flex flex-wrap align-center ga-2">
+            <slot name="actions" />
+        </div>
+    </div>
 </template>

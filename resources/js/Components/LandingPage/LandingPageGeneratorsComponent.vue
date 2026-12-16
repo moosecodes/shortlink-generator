@@ -1,158 +1,124 @@
 <script setup>
+import CopyButton from '@/Components/CopyButton.vue';
 import QrCodeComponent from '@/Components/QrCodes/QrCodeComponent.vue';
-import { reactive } from 'vue';
-import {
-    VBtn,
-    VCard,
-    VCardText,
-    VCardTitle,
-    VCol,
-    VForm,
-    VRow,
-    VTextField,
-} from 'vuetify/lib/components/index.mjs';
+import { displayUrl } from '@/utils/format';
+import { ref } from 'vue';
+import { VAlert, VBtn, VBtnToggle, VIcon, VTextField } from 'vuetify/components';
 
-const props = defineProps({
-    auth: Object,
-    flash: Object,
-    title: String,
-    initialState: Object,
-});
+const mode = ref('link');
+const targetUrl = ref('');
+const shortUrl = ref('');
+const error = ref('');
+const loading = ref(false);
 
-const state = reactive({
-    target_url: '',
-    urlRules: [],
-    short_url: '',
-    message: '',
-    switchFeature: false,
-});
-
-const toggleFeature = () => {
-    state.switchFeature = !state.switchFeature;
-    return state.switchFeature ? 'shortlink' : 'qr';
-};
-
-const createFreeLink = async () => {
+const create = async () => {
+    error.value = '';
+    shortUrl.value = '';
+    loading.value = true;
     try {
-        const response = await axios.post('/api/shortlinks/free', {
-            target_url: state.target_url,
-        });
-        state.short_url = response.data.short_url;
-        state.message = response;
-    } catch (error) {
-        console.error('Error creating shortlink:', error);
-        state.message = error;
+        const response = await axios.post('/api/shortlinks/free', { target_url: targetUrl.value });
+        shortUrl.value = response.data.short_url;
+    } catch (e) {
+        error.value =
+            e?.response?.data?.errors?.target_url?.[0] ??
+            (e?.response?.status === 429 ? 'Too many requests. Please wait a minute.' : 'Could not create the link. Please try again.');
+    } finally {
+        loading.value = false;
     }
 };
 </script>
 
 <template>
-    <v-row
-        class="flex-column mx-auto my-4 max-w-3xl justify-center text-center"
-    >
-        <p class="text-h3 my-8">
-            Transform Your Links into Powerful Connections
-        </p>
-        <p class="my-4">
-            Simplify engagement with our powerful URL shortener, dynamic QR
-            Codes, and customized landing pages. Effortlessly connect your
-            audience to the right content while building, editing, and tracking
-            every interaction on our intuitive platform.
-        </p>
-    </v-row>
+    <section class="hero px-4">
+        <div class="mx-auto text-center" style="max-width: 760px">
+            <div class="eyebrow mb-6">
+                <v-icon icon="mdi-chart-line" size="16" /> Short links with built-in analytics
+            </div>
+            <h1 class="hero-title font-weight-bold mb-5">
+                Short links that tell you <span class="text-primary">who clicks</span>
+            </h1>
+            <p class="text-h6 font-weight-regular text-muted mb-10">
+                Shorten a URL, share it as a link or QR code, and see clicks, unique visitors and
+                locations in one dashboard.
+            </p>
+        </div>
 
-    <v-row class="mx-auto my-4 max-w-3xl justify-center text-center">
-        <v-col cols="12" col="6">
-            <v-btn
-                class="m-4"
-                color="primary"
-                :variant="state.switchFeature ? 'outlined' : 'elevated'"
-                @click="toggleFeature"
-            >
-                Short link
-            </v-btn>
-        </v-col>
+        <div class="app-panel rounded-xl pa-6 mx-auto generator" style="max-width: 680px">
+            <v-btn-toggle v-model="mode" mandatory color="primary" variant="outlined" divided class="mb-5">
+                <v-btn value="link" prepend-icon="mdi-link-variant">Short link</v-btn>
+                <v-btn value="qr" prepend-icon="mdi-qrcode">QR code</v-btn>
+            </v-btn-toggle>
 
-        <v-col cols="12" col="6">
-            <v-btn
-                class="m-4"
-                color="primary"
-                :variant="!state.switchFeature ? 'outlined' : 'elevated'"
-                @click="toggleFeature"
-            >
-                QR Code
-            </v-btn>
-        </v-col>
-    </v-row>
+            <form class="d-flex flex-column flex-sm-row ga-3" @submit.prevent="create">
+                <v-text-field
+                    v-model="targetUrl"
+                    placeholder="Paste a long URL, e.g. https://example.com/…"
+                    prepend-inner-icon="mdi-web"
+                    hide-details
+                    aria-label="URL to shorten"
+                />
+                <v-btn type="submit" color="primary" size="x-large" :loading="loading" :disabled="!targetUrl" height="48">
+                    {{ mode === 'qr' ? 'Get QR code' : 'Shorten' }}
+                </v-btn>
+            </form>
 
-    <v-row
-        class="flex-column mx-auto flex max-w-3xl justify-center text-center sm:px-6 lg:px-8"
-    >
-        <v-card v-if="!state.switchFeature">
-            <v-card-title>Link Shortener</v-card-title>
+            <v-alert v-if="error" type="error" variant="tonal" density="compact" class="mt-4 text-left">{{ error }}</v-alert>
 
-            <v-card-text>
-                <v-form @submit.prevent>
-                    <v-text-field
-                        v-model="state.target_url"
-                        variant="solo-filled"
-                        label="Paste your URL here"
-                        :rules="state.urlRules"
-                    />
-
-                    <v-btn
-                        v-if="!state.short_url"
-                        class="my-4"
-                        color="primary"
-                        ype="submit"
-                        variant="flat"
-                        block
-                        @click="createFreeLink"
-                    >
-                        Shorten Link
-                    </v-btn>
-
-                    <v-btn
-                        v-else
-                        class="my-4"
-                        color="success"
-                        :href="state.short_url"
-                        target="_blank"
-                    >
-                        {{ state.short_url }}
-                    </v-btn>
-                </v-form>
-            </v-card-text>
-        </v-card>
-
-        <v-card v-else>
-            <v-card-text>
-                <v-form @submit.prevent>
-                    <v-card-title>Generate Free QR Code</v-card-title>
-
-                    <v-text-field
-                        v-model="state.target_url"
-                        variant="solo-filled"
-                        label="Paste your long link here"
-                        :rules="state.urlRules"
-                    />
-
-                    <v-btn
-                        class="my-4"
-                        type="submit"
-                        variant="flat"
-                        color="primary"
-                        block
-                        @click="createFreeLink"
-                    >
-                        Generate FREE QR Code
-                    </v-btn>
-                </v-form>
-
-                <div v-if="state.short_url">
-                    <QrCodeComponent :input="state.short_url" />
+            <div v-if="shortUrl" class="result mt-5 pa-4 rounded-lg">
+                <div class="d-flex align-center justify-space-between ga-2">
+                    <div class="text-left min-w-0">
+                        <div class="text-caption text-muted">Your short link</div>
+                        <a :href="shortUrl" target="_blank" rel="noopener" class="text-h6 font-weight-bold text-primary text-decoration-none">
+                            {{ displayUrl(shortUrl) }}
+                        </a>
+                    </div>
+                    <div class="d-flex align-center">
+                        <CopyButton :text="shortUrl" />
+                        <v-btn icon="mdi-open-in-new" variant="text" size="small" :href="shortUrl" target="_blank" aria-label="Open link" />
+                    </div>
                 </div>
-            </v-card-text>
-        </v-card>
-    </v-row>
+                <div v-if="mode === 'qr'" class="mt-4">
+                    <QrCodeComponent :url="shortUrl" filename="shortlink-qr" />
+                </div>
+                <p class="text-body-2 text-muted mt-3 mb-0 text-left">
+                    <a :href="route('register')" class="text-primary">Create a free account</a> to customize codes and track analytics.
+                </p>
+            </div>
+        </div>
+    </section>
 </template>
+
+<style scoped>
+.hero {
+    padding-top: 96px;
+    padding-bottom: 72px;
+    background:
+        radial-gradient(600px 300px at 50% 0%, rgba(var(--v-theme-primary), 0.16), transparent 70%);
+}
+
+.hero-title {
+    font-size: clamp(2.4rem, 5vw, 3.75rem);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+}
+
+.eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    border: 1px solid rgb(var(--v-theme-border));
+    color: rgb(var(--v-theme-muted));
+}
+
+.generator {
+    box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.45);
+}
+
+.result {
+    background: rgba(var(--v-theme-primary), 0.06);
+    border: 1px solid rgba(var(--v-theme-primary), 0.25);
+}
+</style>

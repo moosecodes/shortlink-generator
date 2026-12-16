@@ -1,9 +1,9 @@
 <script setup>
 import Banner from '@/Components/Banner.vue';
-import LandingPageFooter from '@/Components/LandingPage/LandingPageFooter.vue';
 import AppBarComponent from '@/Components/LandingPage/AppBarComponent.vue';
+import LandingPageFooter from '@/Components/LandingPage/LandingPageFooter.vue';
 import { Head } from '@inertiajs/vue3';
-import { VApp, VContainer, VMain } from 'vuetify/lib/components/index.mjs';
+import { VApp, VMain } from 'vuetify/components';
 
 defineProps({
     title: String,
@@ -13,17 +13,11 @@ defineProps({
 <template>
     <v-app>
         <Head :title="title" />
-
         <Banner />
-
         <AppBarComponent />
-
         <v-main>
-            <v-container fluid>
-                <slot />
-            </v-container>
+            <slot />
         </v-main>
-
         <LandingPageFooter />
     </v-app>
 </template>

@@ -4,7 +4,7 @@ import AppLayout from '@/Layouts/AppLayout.vue';
 </script>
 
 <template>
-    <AppLayout title="Create New Link">
+    <AppLayout title="Create link">
         <LinkCreateComponent />
     </AppLayout>
 </template>

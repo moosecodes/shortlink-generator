@@ -1,14 +1,14 @@
 <script setup>
 import DashboardComponent from '@/Components/Dashboard/DashboardComponent.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
+
+defineProps({
+    shortlinks: { type: Array, default: () => [] },
+});
 </script>
 
 <template>
     <AppLayout title="Dashboard">
-        <DashboardComponent
-            :title="$page.props.title"
-            :links="$page.props.shortlinks"
-            :locations="$page.props.locations"
-        />
+        <DashboardComponent :links="shortlinks" />
     </AppLayout>
 </template>

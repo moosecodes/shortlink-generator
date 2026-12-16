@@ -18,7 +18,7 @@ defineProps({
                 </div>
 
                 <div
-                    class="prose mt-6 w-full overflow-hidden bg-white p-6 shadow-md dark:prose-invert dark:bg-gray-800 sm:max-w-2xl sm:rounded-lg"
+                    class="prose mt-6 w-full overflow-hidden bg-[#ffffff] p-6 shadow-md dark:prose-invert dark:bg-gray-800 sm:max-w-2xl sm:rounded-lg"
                     v-html="terms"
                 />
             </div>
