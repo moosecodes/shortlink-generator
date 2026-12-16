@@ -39,8 +39,9 @@ class CreateLinkTest extends TestCase
             'target_url' => 'https://www.example.com',
             'short_code' => 'example',
             'short_url' => 'http://localhost/example',
-            'is_active' => false,
-            'is_premium' => true,
+            'is_active' => true,
+            'is_premium' => false,
+            'expires_at' => null,
         ]);
     }
 }

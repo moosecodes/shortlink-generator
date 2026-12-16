@@ -31,7 +31,7 @@ Users create short links with optional custom codes and UTM parameters, share th
 **Links**
 - Short links with a generated code or a custom one (`/my-campaign`)
 - UTM and custom query parameters, added to the target URL when someone follows the link
-- Turn links on or off, edit them, and set them to expire (links expire after 30 days by default)
+- Pause, edit or delete links; links in an account don't expire, while guest links expire after 30 days
 - QR code for every link, with scans counted separately from clicks
 - A guest flow on the landing page: anyone can shorten a URL without an account
 
@@ -125,7 +125,7 @@ API errors return a generic message to the client and log the details on the ser
 | **Counts stored on the link plus an event table** | Link lists read a single row per link, and charts group the event table by day. Costs one extra write per click. |
 | **Unique visitor = unique IP per link** | Simple and needs no cookies. Visitors sharing a network (NAT) are counted once, a known limitation. |
 | **Local GeoIP database** | No per-click API cost or rate limits, and visitor IPs aren't sent to a third party. |
-| **Guest links have no owner** | Guests get working links straight away, under a tighter rate limit (10 per minute). Nobody can manage them afterwards. |
+| **Guest links have no owner** | Guests get working links straight away, under a tighter rate limit (10 per minute). Nobody can manage them afterwards, so they expire after 30 days. |
 | **Inertia instead of a separate SPA** | Server-side routing and auth with a Vue front end, without maintaining two apps or an auth token flow. |
 
 ---
