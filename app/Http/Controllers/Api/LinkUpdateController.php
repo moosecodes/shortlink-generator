@@ -3,77 +3,85 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\Metadata;
 use App\Models\Shortlink;
+use App\Rules\NotReservedPath;
+use App\Support\LinkMetadata;
 use Exception;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Validation\ValidationException;
+use Illuminate\Validation\Rule;
 
 class LinkUpdateController extends Controller
 {
     public function update(Request $request)
     {
+        $request->validate(['id' => ['required', 'string']]);
+
+        $shortlink = Shortlink::ownedBy($request->user())
+            ->where('id', $request->input('id'))
+            ->first();
+
+        if (! $shortlink) {
+            return response()->json(['error' => 'Shortlink not found'], 404);
+        }
+
+        $validated = $request->validate($this->rules($request, $shortlink));
+
+        $metadatas = $request->has('metadatas')
+            ? LinkMetadata::normalize($validated['metadatas'] ?? [])
+            : null;
+
         try {
-            $validatedData = $this->validateRequest($request);
+            DB::transaction(function () use ($request, $shortlink, $validated, $metadatas) {
+                $shortlink->update([
+                    'short_code' => $validated['short_code'],
+                    'target_url' => $validated['target_url'],
+                    'short_url' => config('app.url') . '/' . $validated['short_code'],
+                ]);
 
-            $shortlink = $this->findShortlink($request->id);
+                // Replace the metadata only when the client sent it. Inside the
+                // transaction, a failed insert no longer wipes the old rows.
+                if ($metadatas !== null) {
+                    $shortlink->metadatas()->delete();
 
-            $this->updateShortlink($shortlink, $validatedData);
+                    foreach ($metadatas as $key => $value) {
+                        $shortlink->metadatas()->create([
+                            'user_id' => $request->user()->id,
+                            'meta_key' => $key,
+                            'meta_value' => $value,
+                        ]);
+                    }
+                }
+            });
 
-            $this->updateMetadata($shortlink, $validatedData);
-
-            $metadatas = Metadata::where('shortlink_id', $shortlink->id)->get();
-
-            return response()->json(array_merge(['shortlink' => $shortlink->toArray()], ['metadatas' => $metadatas->toArray()]));
-        } catch (ValidationException $e) {
-            return response()->json(['error' => $e->errors()], 422);
-        } catch (ModelNotFoundException $e) {
-            return response()->json(['error' => 'Shortlink not found: ' . $e->getMessage()], 404);
+            return response()->json([
+                'shortlink' => $shortlink->fresh()->toArray(),
+                'metadatas' => $shortlink->metadatas()->get()->toArray(),
+            ]);
         } catch (Exception $e) {
             Log::error('Unexpected error occurred while updating shortlink: ' . $e->getMessage());
-            return response()->json(['error' => $e->getMessage()], 500);
+
+            return response()->json(['error' => 'Failed to update shortlink.'], 500);
         }
     }
 
-    private function validateRequest(Request $request)
+    private function rules(Request $request, Shortlink $shortlink): array
     {
-        return $request->validate([
-            'id' => 'required|exists:shortlinks,id',
-            'short_code' => 'required|string',
-            'target_url' => 'required|url',
-            'metadatas' => 'array',
-            'metadatas.*.meta_key' => 'required_with:metadatas|string',
-            'metadatas.*.meta_value' => 'required_with:metadatas|string',
-        ]);
-    }
+        $shortCodeChanged = $request->input('short_code') !== $shortlink->short_code;
 
-    private function findShortlink($id)
-    {
-        return Shortlink::where('id', $id)->firstOrFail();
-    }
-
-    private function updateShortlink($shortlink, $validatedData)
-    {
-        $validatedData['short_url'] = config('app.url') . '/' . $validatedData['short_code'];
-
-        $shortlink->update($validatedData);
-    }
-
-    private function updateMetadata($shortlink, $validatedData)
-    {
-        if (isset($validatedData['metadatas'])) {
-            $shortlink->metadatas()->delete();
-
-            foreach ($validatedData['metadatas'] as $metadata) {
-                if (isset($metadata['meta_key']) && isset($metadata['meta_value'])) {
-                    $shortlink->metadatas()->create([
-                        'meta_key' => $metadata['meta_key'],
-                        'meta_value' => $metadata['meta_value'],
-                    ]);
-                }
-            }
-        }
+        return [
+            'short_code' => [
+                'required',
+                'string',
+                'min:3',
+                'max:64',
+                'alpha_dash:ascii',
+                Rule::unique('shortlinks', 'short_code')->ignore($shortlink->id),
+                // Existing links keep their code even if it has since become reserved.
+                ...($shortCodeChanged ? [new NotReservedPath()] : []),
+            ],
+            'target_url' => ['required', 'url', 'max:2048'],
+        ] + LinkMetadata::rules();
     }
 }

@@ -11,6 +11,7 @@ class Location extends Model
     use HasFactory, HasUuids;
 
     protected $fillable = [
+        'shortlink_id',
         'user_id',
         'ip_address',
         'driver',
@@ -28,6 +29,11 @@ class Location extends Model
         'area_code',
         'timezone',
     ];
+
+    public function shortlink()
+    {
+        return $this->belongsTo(Shortlink::class);
+    }
 
     /**
      * Get the unique click that owns the location.

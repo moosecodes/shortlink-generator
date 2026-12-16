@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Foundation\Testing\WithFaker;
 use Tests\TestCase;
 use App\Models\User;
 
@@ -18,8 +17,7 @@ class CreateLinkTest extends TestCase
     {
         $user = User::factory()->create(['id' => 1]);
 
-        $response = $this->post('/api/manage/new', [
-            'userId' => $user->id,
+        $response = $this->actingAs($user)->postJson('/api/manage/new', [
             'target_url' => 'https://www.example.com',
             'metadatas' => [
                 [

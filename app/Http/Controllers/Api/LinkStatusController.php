@@ -6,24 +6,27 @@ use App\Http\Controllers\Controller;
 use App\Models\Shortlink;
 use Exception;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
 class LinkStatusController extends Controller
 {
-    public function activate($id)
+    public function activate(Request $request, $id)
     {
-        return $this->updateStatus($id, 1, 'activated');
+        return $this->updateStatus($request, $id, 1, 'activated');
     }
 
-    public function deactivate($id)
+    public function deactivate(Request $request, $id)
     {
-        return $this->updateStatus($id, 0, 'deactivated');
+        return $this->updateStatus($request, $id, 0, 'deactivated');
     }
 
-    private function updateStatus($id, $status, $action)
+    private function updateStatus(Request $request, $id, $status, $action)
     {
         try {
-            $shortlink = Shortlink::where('id', $id)->firstOrFail();
+            $shortlink = Shortlink::ownedBy($request->user())
+                ->where('id', $id)
+                ->firstOrFail();
             $shortlink->update(['is_active' => $status]);
 
             return response()->json([

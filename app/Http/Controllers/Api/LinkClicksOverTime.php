@@ -4,27 +4,38 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\ClicksOverTime;
+use App\Models\Shortlink;
 use Exception;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
 class LinkClicksOverTime extends Controller
 {
-    public function index($id)
+    public function index(Request $request, $id)
     {
         try {
-            $clicks = $this->getClicksByShortlinkId($id);
-            $aggregatedData = $this->aggregateClicksByDay($clicks);
+            $shortlink = Shortlink::ownedBy($request->user())
+                ->where('id', $id)
+                ->firstOrFail();
 
-            // Sort the aggregated data by keys (dates)
-            $sortedAggregatedData = $aggregatedData->sortKeys();
-
-            $response = $this->prepareResponse($sortedAggregatedData);
-
-            return response()->json($response);
+            return response()->json($this->chartData($shortlink));
+        } catch (ModelNotFoundException $e) {
+            return response()->json(['error' => 'Shortlink not found'], 404);
         } catch (Exception $e) {
             Log::error('Error fetching clicks data: ' . $e->getMessage());
-            return response()->json(['error' => $e->getMessage()], 500);
+            return response()->json(['error' => 'An unexpected error occurred.'], 500);
         }
+    }
+
+    /**
+     * Build chart data for a shortlink. Callers must check ownership first.
+     */
+    public function chartData(Shortlink $shortlink): array
+    {
+        $clicks = $this->getClicksByShortlinkId($shortlink->id);
+
+        return $this->prepareResponse($this->aggregateClicksByDay($clicks));
     }
 
     private function getClicksByShortlinkId($id)
@@ -35,7 +46,7 @@ class LinkClicksOverTime extends Controller
     private function aggregateClicksByDay($clicks)
     {
         return $clicks->groupBy(function ($click) {
-            return $click->created_at->format('Y-m-d');
+            return $click->clicked_at->format('Y-m-d');
         })->map(function ($group) {
             return $group->count();
         });

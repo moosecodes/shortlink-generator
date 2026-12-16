@@ -4,157 +4,233 @@ namespace App\Console\Commands;
 
 use App\Models\Shortlink;
 use App\Models\User;
-use App\Models\UniqueClick;
-use App\Models\Location;
-use App\Models\ClicksOverTime;
-use Illuminate\Console\Command;
-use Illuminate\Support\Str;
-use Carbon\Carbon;
 use Faker\Factory as Faker;
+use Faker\Generator;
+use Illuminate\Console\Command;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Stevebauman\Location\Facades\Location as LocationService;
 
 class GenerateShortlinkTestData extends Command
 {
-    protected $signature = 'app:generate-shortlink-test-data';
-    protected $description = 'Generate test data for shortlinks with associated clicks and locations';
+    protected $signature = 'app:generate-shortlink-test-data
+                            {--user= : Only generate links for the user with this email}
+                            {--links=3 : Number of links to create per user}
+                            {--days=365 : Number of days of click history}';
 
-    public function handle()
+    protected $description = 'Generate demo shortlinks with a click history, unique visitors and real GeoIP locations';
+
+    private const CHUNK_SIZE = 1000;
+
+    private Generator $faker;
+
+    public function handle(): int
     {
-        $faker = Faker::create();
+        $this->faker = Faker::create();
 
-        // Get all users except the free users account
-        $users = User::where('id', '!=', 999)->get();
+        $users = $this->option('user')
+            ? User::where('email', $this->option('user'))->get()
+            : User::all();
+
+        if ($users->isEmpty()) {
+            $this->error('No matching users found. Register an account or run `artisan db:seed` first.');
+
+            return self::FAILURE;
+        }
+
+        $linksPerUser = max(1, (int) $this->option('links'));
+        $days = max(1, (int) $this->option('days'));
 
         foreach ($users as $user) {
-            // Generate 3 shortlinks for each user
-            for ($i = 0; $i < 3; $i++) {
-                // Create Shortlink
-                $shortlink = Shortlink::create([
-                    'id' => Str::uuid(),
-                    'user_id' => $user->id,
-                    'target_url' => $faker->url(),
-                    'short_code' => Str::random(6),
-                    'short_url' => 'https://short.link/' . Str::random(6),
-                    'total_clicks' => 0,
-                    'unique_clicks' => 0,
-                    'is_active' => $faker->boolean(80),
-                    'is_premium' => $faker->boolean(30),
-                    'expires_at' => $faker->boolean(50) ? now()->addDays(rand(30, 365)) : null,
-                ]);
+            for ($i = 0; $i < $linksPerUser; $i++) {
+                $shortlink = DB::transaction(fn () => $this->generateLink($user, $days));
 
-                // Generate Click Data
-                $this->generateSequentialClickData($shortlink, $faker);
+                $this->line(sprintf(
+                    '  %s: /%s with %d clicks from %d unique visitors',
+                    $user->email,
+                    $shortlink->short_code,
+                    $shortlink->total_clicks,
+                    $shortlink->unique_clicks,
+                ));
             }
         }
 
         $this->info('Shortlink test data generated successfully!');
+
+        return self::SUCCESS;
     }
 
-    protected function generateSequentialClickData(Shortlink $shortlink, $faker)
+    private function generateLink(User $user, int $days): Shortlink
     {
-        // Generate dates for the past year
-        $endDate = now();
-        $startDate = $endDate->copy()->subYear();
-        $dates = [];
-        $currentDate = $startDate->copy();
-        while ($currentDate <= $endDate) {
-            $dates[] = $currentDate->format('Y-m-d');
-            $currentDate->addDay();
-        }
+        $createdAt = now()->subDays($days)->startOfDay();
+        $shortCode = $this->uniqueShortCode();
 
-        $totalClicks = 0;
-        $dailyClicks = [];
-
-        // Generate sequential daily clicks with more realistic distribution
-        foreach ($dates as $date) {
-            // Use a more natural distribution of clicks
-            $dailyClickCount = $this->generateNaturalClickCount($faker);
-            $totalClicks += $dailyClickCount;
-            $dailyClicks[$date] = $dailyClickCount;
-        }
-
-        // Update shortlink click counts
-        $shortlink->update([
-            'total_clicks' => $totalClicks,
-            'unique_clicks' => 0,
+        $shortlink = Shortlink::create([
+            'user_id' => $user->id,
+            'title' => Str::title($this->faker->words(3, true)),
+            'target_url' => $this->faker->url(),
+            'short_code' => $shortCode,
+            'short_url' => config('app.url') . '/' . $shortCode,
+            'hash' => $this->uniqueHash(),
+            'is_active' => $this->faker->boolean(80),
+            'is_premium' => true,
+            'expires_at' => $this->faker->boolean(50) ? now()->addDays(rand(30, 365)) : null,
         ]);
 
-        // Generate unique clicks and clicks over time
-        $uniqueIpAddresses = [];
-        foreach ($dailyClicks as $date => $clickCount) {
-            for ($i = 0; $i < $clickCount; $i++) {
-                $ipAddress = $this->generateUniqueIpAddress($uniqueIpAddresses);
-                $uniqueIpAddresses[] = $ipAddress;
+        // Backdate the link so its history lines up with the clicks.
+        $shortlink->forceFill(['created_at' => $createdAt, 'updated_at' => $createdAt])->saveQuietly();
 
-                // Create Unique Click
-                $uniqueClick = UniqueClick::create([
-                    'id' => Str::uuid(),
+        $visitors = $this->generateVisitors($this->faker->numberBetween(150, 600));
+        $seen = [];
+        $clicks = [];
+        $uniqueClicks = [];
+        $locations = [];
+
+        for ($day = 0; $day <= $days; $day++) {
+            $date = $createdAt->copy()->addDays($day);
+            $count = $this->dailyClickCount($day, $days, $date);
+
+            for ($c = 0; $c < $count; $c++) {
+                // Returning visitors: earlier visitors are picked more often.
+                $visitor = $visitors[(int) floor(count($visitors) * (mt_rand() / mt_getrandmax()) ** 2)];
+                $clickedAt = $date->copy()->setTime(rand(0, 23), rand(0, 59), rand(0, 59));
+                $referrer = $this->faker->randomElement([
+                    null, null, 'https://www.google.com/', 'https://t.co/', 'https://www.instagram.com/',
+                    'https://www.linkedin.com/', 'https://news.ycombinator.com/',
+                ]);
+
+                $clicks[] = $this->row([
                     'shortlink_id' => $shortlink->id,
-                    'ip_address' => $ipAddress,
-                    'device' => $faker->randomElement(['Mobile', 'Desktop', 'Tablet']),
-                    'browser' => $faker->randomElement(['Chrome', 'Firefox', 'Safari', 'Edge']),
-                    'referrer' => $faker->boolean(50) ? $faker->url() : null,
-                    'user_agent' => $faker->userAgent(),
-                ]);
+                    'ip_address' => $visitor['ip'],
+                    'referrer' => $referrer,
+                    'clicked_at' => $clickedAt,
+                ], $clickedAt);
 
-                // Create Location for this Unique Click
-                Location::create([
-                    'id' => Str::uuid(),
-                    'user_id' => $shortlink->user_id,
-                    'ip_address' => $ipAddress,
-                    'driver' => 'maxmind',
-                    'country_name' => $faker->country(),
-                    'country_code' => $faker->countryCode(),
-                    'region_name' => $faker->state(),
-                    'city_name' => $faker->city(),
-                    'latitude' => $faker->latitude(),
-                    'longitude' => $faker->longitude(),
-                    'timezone' => $faker->timezone(),
-                ]);
+                if (! isset($seen[$visitor['ip']])) {
+                    $seen[$visitor['ip']] = true;
 
-                // Create Clicks Over Time with specific date
-                ClicksOverTime::create([
-                    'id' => Str::uuid(),
-                    'shortlink_id' => $shortlink->id,
-                    'ip_address' => $ipAddress,
-                    'referrer' => $faker->boolean(50) ? $faker->url() : null,
-                    'clicked_at' => Carbon::parse($date)->setTime(
-                        rand(0, 23),
-                        rand(0, 59),
-                        rand(0, 59)
-                    ),
-                ]);
+                    $uniqueClicks[] = $this->row([
+                        'shortlink_id' => $shortlink->id,
+                        'ip_address' => $visitor['ip'],
+                        'device' => $this->faker->randomElement(['Mobile', 'Mobile', 'Desktop', 'Tablet']),
+                        'browser' => $this->faker->randomElement(['Chrome', 'Chrome', 'Safari', 'Firefox', 'Edge']),
+                        'referrer' => $referrer,
+                        'user_agent' => $this->faker->userAgent(),
+                    ], $clickedAt);
+
+                    $locations[] = $this->row([
+                        'shortlink_id' => $shortlink->id,
+                        'user_id' => $user->id,
+                        'ip_address' => $visitor['ip'],
+                    ] + $visitor['location'], $clickedAt);
+                }
             }
         }
 
-        // Update unique clicks count
-        $shortlink->update([
-            'unique_clicks' => count($uniqueIpAddresses),
-        ]);
+        foreach (array_chunk($clicks, self::CHUNK_SIZE) as $chunk) {
+            DB::table('clicks_over_times')->insert($chunk);
+        }
+        foreach (array_chunk($uniqueClicks, self::CHUNK_SIZE) as $chunk) {
+            DB::table('unique_clicks')->insert($chunk);
+        }
+        foreach (array_chunk($locations, self::CHUNK_SIZE) as $chunk) {
+            DB::table('locations')->insert($chunk);
+        }
+
+        $shortlink->forceFill([
+            'total_clicks' => count($clicks),
+            'unique_clicks' => count($uniqueClicks),
+            'qr_scans' => (int) round(count($clicks) * $this->faker->randomFloat(2, 0.02, 0.15)),
+        ])->saveQuietly();
+
+        return $shortlink;
     }
 
-    protected function generateNaturalClickCount($faker)
+    /**
+     * A gradual growth trend with weekly seasonality and occasional viral spikes.
+     */
+    private function dailyClickCount(int $day, int $days, Carbon $date): int
     {
-        // Generate a more natural distribution of clicks
-        // Uses a combination of random and probabilistic approach
-        $baseClick = $faker->numberBetween(0, 20);
-        $variation = $faker->boolean(30) ? $faker->numberBetween(0, 50) : 0;
-        $peakDay = $faker->boolean(10) ? $faker->numberBetween(50, 200) : 0;
+        $trend = 5 + 35 * ($day / $days);
+        $weekend = $date->isWeekend() ? 0.7 : 1.0;
+        $noise = $this->faker->randomFloat(2, 0.6, 1.4);
+        $spike = $this->faker->boolean(3) ? $this->faker->numberBetween(80, 250) : 0;
 
-        return $baseClick + $variation + $peakDay;
+        return (int) round($trend * $weekend * $noise) + $spike;
     }
 
-    protected function generateUniqueIpAddress(&$existingIps)
+    /**
+     * Random public IPs, kept only when the local GeoLite2 database can place them,
+     * so the map shows real-looking traffic.
+     *
+     * @return array<int, array{ip: string, location: array<string, mixed>}>
+     */
+    private function generateVisitors(int $count): array
+    {
+        $visitors = [];
+        $attempts = 0;
+
+        while (count($visitors) < $count && $attempts++ < $count * 20) {
+            // 1.0.0.0 - 223.255.255.255 (public unicast range, before multicast)
+            $ip = long2ip(mt_rand(16777216, 3758096383));
+            $position = LocationService::get($ip);
+
+            if (! $position || $position->latitude === null) {
+                continue;
+            }
+
+            $visitors[] = [
+                'ip' => $ip,
+                'location' => [
+                    'driver' => $position->driver,
+                    'country_name' => $position->countryName,
+                    'country_code' => $position->countryCode,
+                    'region_code' => $position->regionCode,
+                    'region_name' => $position->regionName,
+                    'city_name' => $position->cityName,
+                    'zip_code' => $position->zipCode,
+                    'iso_code' => $position->isoCode,
+                    'postal_code' => $position->postalCode,
+                    'latitude' => $position->latitude,
+                    'longitude' => $position->longitude,
+                    'metro_code' => $position->metroCode,
+                    'area_code' => $position->areaCode,
+                    'timezone' => $position->timezone,
+                ],
+            ];
+        }
+
+        if ($visitors === []) {
+            throw new \RuntimeException('Could not geolocate any IPs. Is database/maxmind/GeoLite2-City.mmdb present?');
+        }
+
+        return $visitors;
+    }
+
+    private function row(array $attributes, Carbon $timestamp): array
+    {
+        return ['id' => (string) Str::uuid()] + $attributes + [
+            'created_at' => $timestamp,
+            'updated_at' => $timestamp,
+        ];
+    }
+
+    private function uniqueShortCode(): string
     {
         do {
-            $ip = sprintf(
-                '%d.%d.%d.%d',
-                mt_rand(1, 255),
-                mt_rand(0, 255),
-                mt_rand(0, 255),
-                mt_rand(0, 255)
-            );
-        } while (in_array($ip, $existingIps));
+            $code = Str::lower(Str::random(7));
+        } while (Shortlink::where('short_code', $code)->exists());
 
-        return $ip;
+        return $code;
+    }
+
+    private function uniqueHash(): string
+    {
+        do {
+            $hash = Str::random(16);
+        } while (Shortlink::where('hash', $hash)->exists());
+
+        return $hash;
     }
 }

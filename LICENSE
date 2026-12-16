@@ -1,8 +1,3 @@
-### Create the `LICENSE` File
-
-To create the `LICENSE` file with the MIT License, add the following content to a new file named `LICENSE` in the root of your project:
-
-```plaintext
 MIT License
 
 Copyright (c) 2025 Moosecodes
@@ -24,4 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-```

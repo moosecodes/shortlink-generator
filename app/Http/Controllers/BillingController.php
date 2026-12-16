@@ -31,4 +31,22 @@ class BillingController extends Controller
 
         return response()->json(['url' => $checkoutSession->url]);
     }
+
+    /**
+     * Stripe redirects here after payment. The subscription itself should be
+     * confirmed by a Cashier webhook, not by this redirect.
+     */
+    public function success()
+    {
+        return redirect()->route('dashboard')
+            ->with('flash.banner', 'Thanks! Your payment was received.')
+            ->with('flash.bannerStyle', 'success');
+    }
+
+    public function cancel()
+    {
+        return redirect()->route('pricing')
+            ->with('flash.banner', 'Checkout was cancelled. You have not been charged.')
+            ->with('flash.bannerStyle', 'danger');
+    }
 }

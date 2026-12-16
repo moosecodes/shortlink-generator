@@ -50,11 +50,10 @@ const createNewLink = async () => {
         state.message = 'Shortlink created successfully!';
         navigateTo('manage.links');
     } catch (error) {
-        const errorMessage =
-            error?.response?.data?.error || error.message || '';
+        const errors = error?.response?.data?.errors;
 
-        state.message = errorMessage.includes('Integrity constraint violation')
-            ? 'Shortcode unavailable'
+        state.message = errors
+            ? Object.values(errors).flat()[0]
             : 'Failed to create shortlink.';
     }
 };

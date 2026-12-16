@@ -19,6 +19,10 @@ class ClicksOverTime extends Model
 
     protected $keyType = 'string';
 
+    protected $casts = [
+        'clicked_at' => 'datetime',
+    ];
+
     public function shortlink()
     {
         return $this->belongsTo(Shortlink::class);
