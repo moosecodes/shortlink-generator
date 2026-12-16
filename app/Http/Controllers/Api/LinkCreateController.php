@@ -4,12 +4,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Shortlink;
-use App\Models\User;
 use App\Rules\NotReservedPath;
 use App\Support\LinkMetadata;
 use Exception;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -17,37 +15,32 @@ use Illuminate\Validation\Rule;
 
 class LinkCreateController extends Controller
 {
-    private const GUEST_LINK_DAYS = 30;
-
     /**
-     * Create a shortlink. Serves both the authenticated "create link" page and
-     * the public landing-page form; guests get a basic link with no owner,
-     * custom short code or metadata.
+     * Create a shortlink for the signed-in user. The route requires a signed-in
+     * user with a verified email address (routes/api.php); there are no guest links.
      */
     public function index(Request $request)
     {
-        $user = $request->user() ?? Auth::guard('sanctum')->user();
+        $user = $request->user();
 
-        $validated = $request->validate($this->rules($user));
+        $validated = $request->validate($this->rules());
 
-        $metadatas = $user ? LinkMetadata::normalize($validated['metadatas'] ?? []) : [];
+        $metadatas = LinkMetadata::normalize($validated['metadatas'] ?? []);
 
         try {
             $shortlink = DB::transaction(function () use ($user, $validated, $metadatas) {
-                $shortCode = ($user ? ($validated['custom_short_code'] ?? null) : null)
-                    ?? $this->generateUniqueShortCode();
+                $shortCode = ($validated['custom_short_code'] ?? null) ?? $this->generateUniqueShortCode();
 
                 $shortlink = Shortlink::create([
-                    'title' => $user ? ($validated['title'] ?? null) : null,
-                    'user_id' => $user?->id,
+                    'title' => $validated['title'] ?? null,
+                    'user_id' => $user->id,
                     'short_code' => $shortCode,
                     'target_url' => $validated['target_url'],
                     'short_url' => config('app.url') . '/' . $shortCode,
                     'hash' => $this->generateUniqueHash(),
                     'is_active' => true,
-                    'is_premium' => (bool) $user?->subscribed(),
-                    // Guest links are temporary; links in an account don't expire.
-                    'expires_at' => $user ? null : now()->addDays(self::GUEST_LINK_DAYS),
+                    'is_premium' => (bool) $user->subscribed(),
+                    'expires_at' => null,
                 ]);
 
                 foreach ($metadatas as $key => $value) {
@@ -71,28 +64,21 @@ class LinkCreateController extends Controller
         }
     }
 
-    private function rules(?User $user): array
+    private function rules(): array
     {
-        $rules = [
+        return [
             'target_url' => ['required', 'url', 'max:2048'],
-        ];
-
-        if ($user) {
-            $rules += [
-                'title' => ['nullable', 'string', 'max:255'],
-                'custom_short_code' => [
-                    'nullable',
-                    'string',
-                    'min:3',
-                    'max:64',
-                    'alpha_dash:ascii',
-                    Rule::unique('shortlinks', 'short_code'),
-                    new NotReservedPath(),
-                ],
-            ] + LinkMetadata::rules();
-        }
-
-        return $rules;
+            'title' => ['nullable', 'string', 'max:255'],
+            'custom_short_code' => [
+                'nullable',
+                'string',
+                'min:3',
+                'max:64',
+                'alpha_dash:ascii',
+                Rule::unique('shortlinks', 'short_code'),
+                new NotReservedPath(),
+            ],
+        ] + LinkMetadata::rules();
     }
 
     private function generateUniqueShortCode(): string

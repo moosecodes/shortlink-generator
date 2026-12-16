@@ -6,7 +6,7 @@ _Last updated: December 16, 2026_
 
 ## Using Shortlink
 
-You may use Shortlink to create short links and QR codes and to view analytics for links in your account. You are responsible for the links you create and for keeping your login details secure.
+You need an account with a confirmed email address to create links. You may use Shortlink to create short links and QR codes and to view analytics for links in your account. You are responsible for the links you create and for keeping your login details secure.
 
 ## Acceptable use
 
@@ -26,8 +26,8 @@ We may disable or delete links that break these rules, and suspend accounts that
 
 ## Link availability
 
-- **Guest links**, made without an account, expire after 30 days.
-- **Account links** stay active until you pause or delete them. We may also remove them as described under "Acceptable use".
+- **Your links** stay active until you pause or delete them. We may also remove them as described under "Acceptable use".
+- **Links made without an account** (no longer possible) expire 30 days after they were created.
 
 ## Paid plans
 

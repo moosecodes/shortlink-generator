@@ -20,7 +20,7 @@ Users create short links with optional custom codes and UTM parameters, share th
   </tr>
   <tr>
     <td width="50%"><img src="docs/screenshots/create-link.png" alt="Create link form with UTM parameters and a live preview"><br><sub><b>Create link</b>: custom code, UTM parameters and a live redirect preview</sub></td>
-    <td width="50%"><img src="docs/screenshots/landing.png" alt="Landing page with the guest link shortener"><br><sub><b>Landing page</b>: shorten a link or get a QR code without an account</sub></td>
+    <td width="50%"><img src="docs/screenshots/landing.png" alt="Landing page with sign-up and sign-in buttons"><br><sub><b>Landing page</b>: sign up and confirm your email to start creating links</sub></td>
   </tr>
 </table>
 
@@ -31,9 +31,9 @@ Users create short links with optional custom codes and UTM parameters, share th
 **Links**
 - Short links with a generated code or a custom one (`/my-campaign`)
 - UTM and custom query parameters, added to the target URL when someone follows the link
-- Pause, edit or delete links; links in an account don't expire, while guest links expire after 30 days
+- Pause, edit or delete links; links don't expire
 - QR code for every link, with scans counted separately from clicks
-- A guest flow on the landing page: anyone can shorten a URL without an account
+- Creating links needs an account with a verified email address: no anonymous links
 
 **Analytics**
 - Total clicks, unique visitors (by IP) and QR scans for each link
@@ -41,7 +41,7 @@ Users create short links with optional custom codes and UTM parameters, share th
 - Visitor locations on a Google Map, looked up from a **local MaxMind GeoLite2 database**, so no third-party API is called on each click
 
 **Accounts**
-- Registration, login, two-factor authentication, browser session management and API tokens (Laravel Jetstream and Fortify)
+- Registration with email verification (sent through Resend in production), login, two-factor authentication, browser session management and API tokens (Laravel Jetstream and Fortify)
 - Stripe subscription checkout (Laravel Cashier)
 
 ---
@@ -125,7 +125,7 @@ API errors return a generic message to the client and log the details on the ser
 | **Counts stored on the link plus an event table** | Link lists read a single row per link, and charts group the event table by day. Costs one extra write per click. |
 | **Unique visitor = unique IP per link** | Simple and needs no cookies. Visitors sharing a network (NAT) are counted once, a known limitation. |
 | **Local GeoIP database** | No per-click API cost or rate limits, and visitor IPs aren't sent to a third party. |
-| **Guest links have no owner** | Guests get working links straight away, under a tighter rate limit (10 per minute). Nobody can manage them afterwards, so they expire after 30 days. |
+| **Only verified accounts create links** | Anonymous shorteners get used to hide phishing and malware links, which can get the whole domain flagged. Every link has an owner who confirmed their email address, so it can be traced and turned off. Guest links made before this change still work until they expire. |
 | **Inertia instead of a separate SPA** | Server-side routing and auth with a Vue front end, without maintaining two apps or an auth token flow. |
 
 ---
@@ -191,18 +191,17 @@ Each link gets a growth trend with weekday and weekend patterns and occasional t
 ./vendor/bin/sail artisan test
 ```
 
-The tests run against a separate MySQL `testing` database. They cover link ownership, guest links, short-code validation, metadata updates, redirect tracking (including very long referrers and user agents), per-link location data, the checkout return routes and the consistency of the demo data generator.
+The tests run against a separate MySQL `testing` database. They cover link ownership, sign-in and email verification for creating links, short-code validation, metadata updates, redirect tracking (including very long referrers and user agents), per-link location data, the checkout return routes and the consistency of the demo data generator.
 
 ---
 
 ## API Reference
 
-All endpoints are under `/api` and use Sanctum cookie authentication unless marked **public**.
+All endpoints are under `/api` and need a signed-in user with a verified email address (Sanctum cookie authentication) unless marked **public**.
 
 | Method | Endpoint | Description |
 |---|---|---|
 | `POST` | `/api/manage/new` | Create a link (`target_url`, optional `title`, `custom_short_code`, `metadatas[]`) |
-| `POST` | `/api/shortlinks/free` | **Public.** Create a guest link (`target_url`), limited to 10 per minute |
 | `GET` | `/api/links/manage` | List your links |
 | `POST` | `/api/link/details` | Get one of your links and its parameters (`id` = short code) |
 | `PATCH` | `/api/link/edit/byShortCode` | Update short code, target URL and parameters |

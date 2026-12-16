@@ -16,7 +16,6 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\HandleInertiaRequests::class,
             \Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets::class,
             'shortlink.expiration' => \App\Http\Middleware\CheckShortlinkExpiration::class,
-            'autologin.guest' => \App\Http\Middleware\AutoLoginGuest::class,
             'log.auth' => \App\Http\Middleware\LogAuthStatus::class,
         ]);
         $middleware->api(append: [
@@ -24,7 +23,6 @@ return Application::configure(basePath: dirname(__DIR__))
             'throttle:api',
             \Illuminate\Routing\Middleware\SubstituteBindings::class,
             'shortlink.expiration' => \App\Http\Middleware\CheckShortlinkExpiration::class,
-            'autologin.guest' => \App\Http\Middleware\AutoLoginGuest::class,
             'log.auth' => \App\Http\Middleware\LogAuthStatus::class,
         ]);
     })

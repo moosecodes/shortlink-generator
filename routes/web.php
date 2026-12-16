@@ -25,7 +25,6 @@ Route::middleware([
     'auth:sanctum',
     config('jetstream.auth_session'),
     'verified',
-    \App\Http\Middleware\AutoLoginGuest::class,
     \App\Http\Middleware\LogAuthStatus::class,
 ])->group(function () {
     Route::post('/checkout', [BillingController::class, 'checkout'])->name('checkout');
