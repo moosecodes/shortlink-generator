@@ -23,6 +23,18 @@ class GenerateShortlinkTestData extends Command
 
     private const CHUNK_SIZE = 1000;
 
+    /** Realistic link titles and destinations, so demo screenshots read naturally. */
+    private const CAMPAIGNS = [
+        ['title' => 'Spring Newsletter', 'url' => 'https://example.com/blog/spring-update'],
+        ['title' => 'Product Launch', 'url' => 'https://example.com/launch'],
+        ['title' => 'Conference Talk Slides', 'url' => 'https://example.com/talks/scaling-laravel'],
+        ['title' => 'Holiday Sale', 'url' => 'https://example.com/shop/holiday-sale'],
+        ['title' => 'Podcast Episode 42', 'url' => 'https://example.com/podcast/episode-42'],
+        ['title' => 'Developer Docs', 'url' => 'https://example.com/docs/getting-started'],
+        ['title' => 'Webinar Signup', 'url' => 'https://example.com/events/webinar'],
+        ['title' => 'Instagram Bio', 'url' => 'https://example.com/links'],
+    ];
+
     private Generator $faker;
 
     public function handle(): int
@@ -64,12 +76,13 @@ class GenerateShortlinkTestData extends Command
     private function generateLink(User $user, int $days): Shortlink
     {
         $createdAt = now()->subDays($days)->startOfDay();
+        $campaign = $this->faker->randomElement(self::CAMPAIGNS);
         $shortCode = $this->uniqueShortCode();
 
         $shortlink = Shortlink::create([
             'user_id' => $user->id,
-            'title' => Str::title($this->faker->words(3, true)),
-            'target_url' => $this->faker->url(),
+            'title' => $campaign['title'],
+            'target_url' => $campaign['url'],
             'short_code' => $shortCode,
             'short_url' => config('app.url') . '/' . $shortCode,
             'hash' => $this->uniqueHash(),
