@@ -53,6 +53,8 @@ class LinkUpdateController extends Controller
                         ]);
                     }
                 }
+
+                $shortlink->update(['final_url' => $shortlink->destinationUrl()]);
             });
 
             return response()->json([

@@ -17,6 +17,8 @@ use Illuminate\Validation\Rule;
 
 class LinkCreateController extends Controller
 {
+    private const GUEST_LINK_DAYS = 30;
+
     /**
      * Create a shortlink. Serves both the authenticated "create link" page and
      * the public landing-page form; guests get a basic link with no owner,
@@ -41,11 +43,11 @@ class LinkCreateController extends Controller
                     'short_code' => $shortCode,
                     'target_url' => $validated['target_url'],
                     'short_url' => config('app.url') . '/' . $shortCode,
-                    'final_url' => 'http://www.finalurl.com/',
                     'hash' => $this->generateUniqueHash(),
-                    'is_active' => $user === null,
-                    'is_premium' => $user !== null,
-                    'expires_at' => now()->addDays(30),
+                    'is_active' => true,
+                    'is_premium' => (bool) $user?->subscribed(),
+                    // Guest links are temporary; links in an account don't expire.
+                    'expires_at' => $user ? null : now()->addDays(self::GUEST_LINK_DAYS),
                 ]);
 
                 foreach ($metadatas as $key => $value) {
@@ -55,6 +57,8 @@ class LinkCreateController extends Controller
                         'meta_value' => $value,
                     ]);
                 }
+
+                $shortlink->update(['final_url' => $shortlink->destinationUrl()]);
 
                 return $shortlink;
             });

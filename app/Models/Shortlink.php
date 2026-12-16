@@ -60,6 +60,36 @@ class Shortlink extends Model
     }
 
     /**
+     * The URL a visitor is sent to: the target URL with this link's metadata
+     * merged into its query string. Metadata wins over a parameter of the same
+     * name already in the target, and any #fragment is kept at the end.
+     */
+    public function destinationUrl(): string
+    {
+        $params = $this->metadatas()->pluck('meta_value', 'meta_key')->all();
+
+        return self::mergeQuery($this->target_url, $params);
+    }
+
+    public static function mergeQuery(string $url, array $params): string
+    {
+        if ($params === []) {
+            return $url;
+        }
+
+        $fragment = '';
+        if (($hash = strpos($url, '#')) !== false) {
+            $fragment = substr($url, $hash);
+            $url = substr($url, 0, $hash);
+        }
+
+        [$base, $query] = array_pad(explode('?', $url, 2), 2, '');
+        parse_str($query, $existing);
+
+        return $base . '?' . http_build_query(array_merge($existing, $params), '', '&', PHP_QUERY_RFC3986) . $fragment;
+    }
+
+    /**
      * Scope to shortlinks owned by the given user.
      */
     public function scopeOwnedBy($query, User $user)
