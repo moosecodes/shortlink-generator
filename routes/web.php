@@ -29,6 +29,8 @@ Route::middleware([
     \App\Http\Middleware\LogAuthStatus::class,
 ])->group(function () {
     Route::post('/checkout', [BillingController::class, 'checkout'])->name('checkout');
+    Route::get('/checkout/success', [BillingController::class, 'success'])->name('checkout.success');
+    Route::get('/checkout/cancel', [BillingController::class, 'cancel'])->name('checkout.cancel');
 
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 

@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('locations', function (Blueprint $table) {
             $table->uuid('id')->primary();
-            $table->string('ip_address')->index(); // Ensure it matches the column in unique_clicks
+            $table->string('ip_address')->index();
             $table->string('driver')->nullable();
             $table->string('country_name')->nullable()->index();
             $table->string('country_code')->nullable()->index();
@@ -30,12 +30,9 @@ return new class extends Migration
             $table->string('timezone')->nullable()->index();
             $table->timestamps();
 
-            // Add foreign key constraint
-            $table->foreign('ip_address')
-                ->references('ip_address')
-                ->on('unique_clicks')
-                ->onDelete('cascade')
-                ->onUpdate('cascade');
+            // No foreign key on ip_address: unique_clicks.ip_address is not
+            // unique, which PostgreSQL and MySQL 8.4 reject. Locations are
+            // tied to their shortlink by a later migration instead.
         });
     }
 
@@ -44,11 +41,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('locations', function (Blueprint $table) {
-            // Drop foreign key constraint
-            $table->dropForeign(['ip_address']);
-        });
-
         Schema::dropIfExists('locations');
     }
 };

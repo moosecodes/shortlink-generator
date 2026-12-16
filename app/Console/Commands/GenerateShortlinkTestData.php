@@ -99,6 +99,7 @@ class GenerateShortlinkTestData extends Command
                 // Create Location for this Unique Click
                 Location::create([
                     'id' => Str::uuid(),
+                    'shortlink_id' => $shortlink->id,
                     'user_id' => $shortlink->user_id,
                     'ip_address' => $ipAddress,
                     'driver' => 'maxmind',

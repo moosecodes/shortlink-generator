@@ -82,6 +82,11 @@ class Shortlink extends Model
         return $this->hasMany(Metadata::class, 'shortlink_id');
     }
 
+    public function locations()
+    {
+        return $this->hasMany(Location::class);
+    }
+
     public function clicksOverTime()
     {
         return $this->hasMany(ClicksOverTime::class);

@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use App\Models\Shortlink;
-use App\Models\Location;
 use App\Http\Controllers\Api\LinkClicksOverTime;
 
 class LinkAnalyticsController extends Controller
@@ -24,7 +23,7 @@ class LinkAnalyticsController extends Controller
 
         $graphData = $this->prepareGraphData($shortlink, $data);
 
-        $locations = Location::where('user_id', $userId)->get();
+        $locations = $shortlink->locations()->get();
 
         return Inertia::render('LinkAnalyticsPage', [
             'graphs' => $graphData,

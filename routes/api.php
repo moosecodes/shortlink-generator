@@ -18,7 +18,6 @@ Route::middleware('auth:sanctum', \App\Http\Middleware\AutoLoginGuest::class, \A
     });
 
     Route::get('/clicks/overtime/{id}', [LinkClicksOverTime::class, 'index']);
-    Route::post('/shortlinks/free', [LinkCreateController::class, 'index']);
     Route::post('/manage/new', [LinkCreateController::class, 'index']);
     Route::get('/links/manage', [LinkShowController::class, 'showAll']);
     Route::post('/link/details', [LinkShowController::class, 'index']);
@@ -27,6 +26,10 @@ Route::middleware('auth:sanctum', \App\Http\Middleware\AutoLoginGuest::class, \A
     Route::patch('/link/deactivate/{id}', [LinkStatusController::class, 'deactivate']);
     Route::delete('/link/delete/{id}', [LinkDeleteController::class, 'index']);
 });
+
+// Public: the landing-page form creates basic links for guests too.
+Route::post('/shortlinks/free', [LinkCreateController::class, 'index'])
+    ->middleware('throttle:10,1');
 
 // Public route (no authentication required)
 Route::get('/{short_code}', [LinkRedirectController::class, 'index'])

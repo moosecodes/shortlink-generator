@@ -19,19 +19,20 @@ class LinkRedirectController extends Controller
         try {
             $shortlink = Shortlink::where('short_code', $short_code)->firstOrFail();
 
-            $userId = $request->user()->id ?? 999;
+            if (!$shortlink->is_active) return response()->json(['error' => 'Shortlink ' . $short_code . ' is not active!'], 400);
 
-            if (!$shortlink->is_active) return response()->json(['error' => 'Shortlink ' . $short_code . 'is not active!'], 400);
+            // Analytics must never stop the visitor from being redirected.
+            try {
+                $this->recordClick($shortlink, $request);
 
-            $this->recordClick($shortlink, $request);
+                $ipAddress = app()->environment('production')
+                    ? $request->ip()
+                    : $this->getRandomIpAddress();
 
-            if (env('APP_ENV') === 'production') {
-                $ipAddress = $request->ip();
-            } else {
-                $ipAddress = $this->getRandomIpAddress();
+                $this->upsertUniqueClick($shortlink, $ipAddress, $request);
+            } catch (Exception $e) {
+                Log::error('Failed to record click for shortlink ' . $shortlink->id . ': ' . $e->getMessage());
             }
-
-            $this->upsertUniqueClick($shortlink, $ipAddress, $userId, $request);
 
             $props = collect();
 
@@ -46,7 +47,7 @@ class LinkRedirectController extends Controller
             return response()->json(['error' => 'Shortlink not found'], 404);
         } catch (Exception $e) {
             Log::error('Unexpected error occurred while redirecting: ' . $e->getMessage());
-            return response()->json(['error' => 'An unexpected error occurred: ' . $e->getMessage()], 500);
+            return response()->json(['error' => 'An unexpected error occurred.'], 500);
         }
     }
 
@@ -85,7 +86,7 @@ class LinkRedirectController extends Controller
         return $ip;
     }
 
-    private function upsertUniqueClick(Shortlink $shortlink, $ipAddress, $userId, Request $request)
+    private function upsertUniqueClick(Shortlink $shortlink, $ipAddress, Request $request)
     {
         if (!$shortlink->uniqueClicks()->where('ip_address', $ipAddress)->exists()) {
             $shortlink->uniqueClicks()->create([
@@ -98,17 +99,22 @@ class LinkRedirectController extends Controller
 
             $shortlink->increment('unique_clicks');
 
-            $this->insertLocationData($userId, $ipAddress);
+            $this->insertLocationData($shortlink, $ipAddress);
         }
     }
 
-    private function insertLocationData($userId, $ipAddress)
+    private function insertLocationData(Shortlink $shortlink, $ipAddress)
     {
         $location = LocationService::get($ipAddress);
 
-        // Create a new record in the locations table with default string values
-        $location = Location::create([
-            'user_id' => $userId,
+        if (!$location) {
+            return;
+        }
+
+        // Locations belong to the link and its owner, not to the visitor.
+        Location::create([
+            'shortlink_id' => $shortlink->id,
+            'user_id' => $shortlink->user_id,
             'ip_address' => $ipAddress,
             'driver' => $location->driver,
             'country_name' => $location->countryName,
