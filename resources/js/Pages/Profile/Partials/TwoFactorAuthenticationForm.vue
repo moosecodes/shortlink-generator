@@ -169,7 +169,7 @@ const disableTwoFactorAuthentication = () => {
                     </div>
 
                     <div
-                        class="mt-4 inline-block bg-white p-2"
+                        class="mt-4 inline-block bg-[#ffffff] p-2"
                         v-html="qrCode"
                     />
 

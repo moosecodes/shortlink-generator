@@ -1,74 +1,60 @@
 <script setup>
-import {
-    VBtn,
-    VCard,
-    VCardText,
-    VCardTitle,
-    VRow,
-} from 'vuetify/lib/components/index.mjs';
-import PricingTableComponent from '../Pricing/PricingTableComponent.vue';
+import { VBtn, VCol, VIcon, VRow } from 'vuetify/components';
 
-const rowStyles = {
-    flex: true,
-    'flex-column': true,
-    'justify-center': true,
-    'text-center': true,
-    'my-4': true,
-};
-
-const freeFeatures = [
-    '50 Free Short Links / month',
-    '50 Free Aliases / month',
-    'Qr Code Generation',
-    'Unlimited Clicks and Scans',
-    'Custom Domains (coming soon)',
+const features = [
+    { icon: 'mdi-form-textbox', title: 'Custom short codes', text: 'Pick a memorable code like /spring-sale, or get a random one instantly.' },
+    { icon: 'mdi-chart-areaspline', title: 'Click analytics', text: 'Daily clicks, unique visitors and week-over-week trends for every link.' },
+    { icon: 'mdi-earth', title: 'Visitor locations', text: 'See which countries your traffic comes from, on a ranked list and a map.' },
+    { icon: 'mdi-qrcode', title: 'QR codes', text: 'Download a QR code for any link. Scans are counted separately from clicks.' },
+    { icon: 'mdi-tag-multiple-outline', title: 'UTM parameters', text: 'Attach UTM and custom parameters that are added to the destination URL.' },
+    { icon: 'mdi-toggle-switch-outline', title: 'Link controls', text: 'Pause a link, change where it points, or let it expire automatically.' },
 ];
 </script>
 
 <template>
-    <PricingTableComponent />
-
-    <v-row :class="rowStyles">
-        <p class="text-h4 my-8">The Best Engagement Platform</p>
-        <p>
-            Everything You Need to Build Your Brand: Manage Links, Create QR
-            Codes, and Engage Audiences Everywhere from One Powerful Platform.
-        </p>
-        <div class="my-4 flex justify-center">
-            <v-btn
-                :href="route('register')"
-                color="primary"
-                variant="flat"
-                class="mx-2 my-4"
-                >Start now for FREE</v-btn
-            >
-        </div>
-
-        <div class="flex justify-between">
-            <div class="flex justify-between">
-                <v-card v-for="i in 3" :key="i">
-                    <img src="https://picsum.photos/600/400" />
-                    <v-card-title>Link Management</v-card-title>
-                    <v-card-text>Link Management</v-card-text>
-                </v-card>
+    <section class="px-4 py-16">
+        <div class="mx-auto" style="max-width: 1200px">
+            <div class="text-center mb-12">
+                <h2 class="text-h4 font-weight-bold mb-3">Everything you need to share links</h2>
+                <p class="text-body-1 text-muted">From one short link to a full campaign, with the numbers to back it up.</p>
             </div>
-        </div>
-    </v-row>
 
-    <v-row :class="rowStyles">
-        <p class="text-h4 my-4">
-            Beyond Link Shortening: A Complete Connection Platform
-        </p>
-        <p class="my-4">
-            Effortless Insights: Track, Analyze, and Optimize Your Clicks and
-            Scans All in One Place
-        </p>
-        <v-btn
-            class="my-4"
-            :href="route('register')"
-            color="primary"
-            variant="flat"
-            >Start now for FREE</v-btn
-        >
-    </v-row>
+            <v-row>
+                <v-col v-for="feature in features" :key="feature.title" cols="12" sm="6" md="4">
+                    <div class="app-panel rounded-xl pa-6 h-100">
+                        <div class="feature-icon mb-4">
+                            <v-icon :icon="feature.icon" color="primary" />
+                        </div>
+                        <h3 class="text-subtitle-1 font-weight-bold mb-2">{{ feature.title }}</h3>
+                        <p class="text-body-2 text-muted mb-0">{{ feature.text }}</p>
+                    </div>
+                </v-col>
+            </v-row>
+        </div>
+    </section>
+
+    <section class="px-4 pb-20">
+        <div class="cta app-panel rounded-xl pa-10 mx-auto text-center" style="max-width: 1200px">
+            <h2 class="text-h4 font-weight-bold mb-3">Start tracking your links today</h2>
+            <p class="text-body-1 text-muted mb-6">Free to start. No credit card required.</p>
+            <v-btn color="primary" size="large" :href="route('register')">Create a free account</v-btn>
+        </div>
+    </section>
 </template>
+
+<style scoped>
+.feature-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    background: rgba(var(--v-theme-primary), 0.12);
+}
+
+.cta {
+    background:
+        radial-gradient(500px 200px at 50% 100%, rgba(var(--v-theme-primary), 0.14), transparent 70%),
+        rgb(var(--v-theme-surface));
+}
+</style>

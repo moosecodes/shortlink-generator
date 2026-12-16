@@ -6,9 +6,62 @@
     display: none;
 }
 
-.v-field__input {
-    background-color: inherit;
+/* One typeface everywhere: Vuetify's typography classes default to Roboto. */
+.v-application,
+.v-application [class*='text-h'],
+.v-application [class*='text-subtitle'],
+.v-application [class*='text-body'],
+.v-application .text-caption,
+.v-application .text-overline,
+.v-btn {
+    font-family: 'Figtree', ui-sans-serif, system-ui, sans-serif !important;
 }
-.v-field-label {
-    color: inherit;
+
+.v-btn {
+    letter-spacing: 0 !important;
+}
+
+/* Bordered surface used by cards and panels. */
+.app-panel {
+    background: rgb(var(--v-theme-surface));
+    border: 1px solid rgb(var(--v-theme-border));
+}
+
+.text-muted {
+    color: rgb(var(--v-theme-muted)) !important;
+}
+
+.font-mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+}
+
+.tabular-nums {
+    font-variant-numeric: tabular-nums;
+}
+
+.min-w-0 {
+    min-width: 0;
+}
+
+/* @tailwindcss/forms styles bare inputs globally; keep them out of Vuetify fields. */
+.v-field input,
+.v-field textarea,
+.v-field select {
+    background-color: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    padding-left: 0;
+    padding-right: 0;
+}
+
+.v-field input:focus,
+.v-field textarea:focus {
+    outline: none !important;
+    --tw-ring-shadow: 0 0 #0000 !important;
+}
+
+/* Make the "off" track of switches visible on dark surfaces. */
+.v-switch .v-switch__track {
+    background-color: rgba(var(--v-theme-on-surface), 0.22);
+    opacity: 1;
 }

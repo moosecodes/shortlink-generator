@@ -1,84 +1,61 @@
 <script setup>
-import { reactive, watch } from 'vue';
-import {
-    VImg,
-    VChip,
-    VCard,
-    VCardActions,
-    VCardTitle,
-} from 'vuetify/components';
 import QRCode from 'qrcode';
+import { ref, watch } from 'vue';
+import { VBtn } from 'vuetify/components';
 
 const props = defineProps({
-    input: Object,
+    // The short URL to encode. "?qr=1" is added so scans are counted separately.
+    url: { type: String, required: true },
+    size: { type: Number, default: 192 },
+    filename: { type: String, default: 'qr-code' },
 });
 
-const state = reactive({
-    base64QRCode: '',
-    qrURL: '',
-});
+const dataUrl = ref('');
 
-const generateQRCode = async (input) => {
-    try {
-        if (input) {
-            state.base64QRCode = await QRCode.toDataURL(input, {
-                errorCorrectionLevel: 'H',
-                type: 'image/jpeg',
-                margin: 4,
-                scale: 4,
-                color: {
-                    dark: '#fe2c55ff',
-                    light: '#ffffffff',
-                },
-            });
-        }
-    } catch (error) {
-        console.error('Error generating QR code:', error);
-    }
-};
+const qrTarget = (url) => url + (url.includes('?') ? '&qr=1' : '?qr=1');
 
-// Watch for changes to props.input and generate the QR code when it changes
 watch(
-    () => props.input.short_url,
-    (newInput) => {
-        if (!newInput) return;
-        newInput += newInput.indexOf('?') < 0 ? '?qr=1' : '&qr=1';
-        state.qrURL = newInput;
-
-        generateQRCode(newInput);
+    () => props.url,
+    async (url) => {
+        if (!url) return;
+        try {
+            dataUrl.value = await QRCode.toDataURL(qrTarget(url), {
+                errorCorrectionLevel: 'M',
+                margin: 2,
+                width: 512,
+                color: { dark: '#111827', light: '#ffffff' },
+            });
+        } catch (error) {
+            console.error('Error generating QR code:', error);
+        }
     },
     { immediate: true },
 );
 </script>
 
 <template>
-    <v-card
-        class="my-4"
-        :color="props.input.is_active ? 'white ' : 'black'"
-        :variant="props.input.is_active ? 'flat' : 'flat'"
-    >
-        <v-card-title>QR Code</v-card-title>
-        <v-card-actions>
-            <v-chip variant="outlined" class="mx-2"
-                >Clicks: {{ input.total_clicks }}</v-chip
-            >
-            <v-chip variant="outlined" class="mx-2"
-                >Unique: {{ input.unique_clicks }}</v-chip
-            >
-        </v-card-actions>
-
-        <v-card-actions>
-            <v-chip variant="outlined" class="mx-2"
-                >Last 7 Days: xxx clicks</v-chip
-            >
-            <v-chip variant="outlined" class="mx-2">Weekly Change: xx%</v-chip>
-        </v-card-actions>
-
-        <v-card-actions class="flex-column flex">
-            <v-img :width="200" :src="state.base64QRCode" />
-            <v-chip variant="outlined" class="font-weight-bold m-2"
-                >QR Scans: {{ props.input.qr_scans }}</v-chip
-            >
-        </v-card-actions>
-    </v-card>
+    <div class="d-flex flex-column align-center ga-4">
+        <div class="qr-frame">
+            <img v-if="dataUrl" :src="dataUrl" :width="size" :height="size" :alt="`QR code for ${url}`" />
+        </div>
+        <v-btn
+            v-if="dataUrl"
+            variant="tonal"
+            size="small"
+            prepend-icon="mdi-download"
+            :href="dataUrl"
+            :download="`${filename}.png`"
+        >
+            Download PNG
+        </v-btn>
+    </div>
 </template>
+
+<style scoped>
+.qr-frame {
+    background: #ffffff;
+    border-radius: 16px;
+    padding: 12px;
+    line-height: 0;
+}
+</style>

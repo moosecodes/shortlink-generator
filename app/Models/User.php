@@ -66,6 +66,16 @@ class User extends Authenticatable
         ];
     }
 
+    /**
+     * Initials avatar in the brand colors, used until the user uploads a photo.
+     */
+    protected function defaultProfilePhotoUrl(): string
+    {
+        $name = trim(collect(explode(' ', $this->name))->map(fn ($segment) => mb_substr($segment, 0, 1))->join(' '));
+
+        return 'https://ui-avatars.com/api/?name=' . urlencode($name) . '&color=FFFFFF&background=FE2C55';
+    }
+
     public function shortlinks()
     {
         return $this->hasMany(Shortlink::class);

@@ -1,17 +1,19 @@
 import { router } from '@inertiajs/vue3';
 
+// Returns true when the link was deleted.
 export const deleteShortlink = async (short_code) => {
-    const confirmDelete = confirm(`Are you sure you want to delete this shortlink ${short_code}?`);
-
-    if (confirmDelete) {
-        try {
-            await axios.delete(`/api/link/delete/${short_code}`);
-            window.location.reload();
-        } catch (error) {
-            console.error('Error deleting shortlink:', error);
-        }
+    if (!confirm(`Delete /${short_code}? Its analytics will be deleted too.`)) {
+        return false;
     }
-}
+
+    try {
+        await axios.delete(`/api/link/delete/${short_code}`);
+        return true;
+    } catch (error) {
+        console.error('Error deleting shortlink:', error);
+        return false;
+    }
+};
 
 export const toggleActivation = async (id, is_active) => {
     try {
@@ -37,15 +39,6 @@ export const fetchShortlinkByShortCode = async (shortCode) => {
     }
 };
 
-export const fetchShortlinkbyShortCode = async (shortCode) => {
-    try {
-        const response = await axios.post(`/api/link/details`, { id: shortCode });
-        return response.data;
-    } catch (error) {
-        console.error('Error fetching shortlink:', error);
-    }
-};
-
 export const fetchUserShortlinks = async () => {
     try {
         const response = await axios.get('/api/links/manage');
@@ -56,23 +49,8 @@ export const fetchUserShortlinks = async () => {
     }
 };
 
-export const updateLink = async (link) => {
-    try {
-        const { id, short_code, target_url, metadatas } = link;
-
-        const response = await axios.patch(`/api/link/edit/byShortCode`, {
-            id,
-            short_code,
-            target_url,
-            metadatas,
-        });
-    } catch (error) {
-        console.error('Error updating shortlink:', error);
-    }
-};
-
 export const navigateTo = (routeName) => {
     router.get(route(routeName));
 };
 
-export default { fetchUserShortlinks, navigateTo, deleteShortlink, toggleActivation, updateLink, fetchShortlinkByShortCode, fetchShortlinkbyShortCode };
+export default { fetchUserShortlinks, navigateTo, deleteShortlink, toggleActivation, fetchShortlinkByShortCode };

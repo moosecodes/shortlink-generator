@@ -1,18 +1,6 @@
 <script setup>
 import { ref } from 'vue';
-import {
-    VBtn,
-    VCard,
-    VCardSubtitle,
-    VCardTitle,
-    VCol,
-    VContainer,
-    VDivider,
-    VIcon,
-    VList,
-    VListItem,
-    VRow,
-} from 'vuetify/lib/components/index.mjs';
+import { VBtn, VChip, VCol, VIcon, VRow } from 'vuetify/components';
 
 const plans = ref([
     {
@@ -69,55 +57,54 @@ const plans = ref([
 ]);
 </script>
 
+<template>
+    <v-row justify="center" class="align-stretch">
+        <v-col v-for="plan in plans" :key="plan.name" cols="12" sm="6" md="4">
+            <div class="plan app-panel rounded-xl pa-7 h-100 d-flex flex-column" :class="{ 'plan--featured': plan.recommended }">
+                <div class="d-flex align-center justify-space-between mb-4">
+                    <h3 class="text-h6 font-weight-bold">{{ plan.name }}</h3>
+                    <v-chip v-if="plan.recommended" color="primary" variant="flat" size="small">Most popular</v-chip>
+                </div>
+
+                <div class="d-flex align-baseline ga-1 mb-6">
+                    <span class="text-h3 font-weight-bold tabular-nums">${{ plan.price === 0 ? '0' : plan.price.toFixed(2) }}</span>
+                    <span class="text-body-2 text-muted">/ month</span>
+                </div>
+
+                <ul class="features mb-8">
+                    <li v-for="feature in plan.features" :key="feature" class="d-flex align-start ga-2 text-body-2">
+                        <v-icon icon="mdi-check" size="18" color="success" class="mt-0" />
+                        <span>{{ feature }}</span>
+                    </li>
+                </ul>
+
+                <v-btn
+                    class="mt-auto"
+                    style="flex: 0 0 auto"
+                    size="large"
+                    block
+                    :color="plan.recommended ? 'primary' : undefined"
+                    :variant="plan.recommended ? 'flat' : 'outlined'"
+                    :href="plan.route.startsWith('http') ? plan.route : route(plan.route)"
+                >
+                    {{ plan.price === 0 ? 'Start for free' : `Choose ${plan.name}` }}
+                </v-btn>
+            </div>
+        </v-col>
+    </v-row>
+</template>
+
 <style scoped>
-.border-primary {
-    border: 2px solid #fe2c55;
+.plan--featured {
+    border-color: rgb(var(--v-theme-primary)) !important;
+    box-shadow: 0 24px 60px -30px rgba(var(--v-theme-primary), 0.5);
+}
+
+.features {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 10px;
 }
 </style>
-
-<template>
-    <v-container class="my-10 text-center">
-        <h2 class="text-h4 font-weight-bold mb-6">Choose Your Plan</h2>
-
-        <v-row>
-            <v-col v-for="(plan, i) in plans" :key="i" cols="12" sm="6" md="4">
-                <v-card
-                    class="pa-6 rounded-lg"
-                    :class="{ 'border-primary': plan.recommended }"
-                >
-                    <v-card-title class="text-h5 font-weight-bold">
-                        {{ plan.name }}
-                    </v-card-title>
-
-                    <v-card-subtitle class="text-h6 font-weight-bold my-2">
-                        ${{ plan.price }}/mo
-                    </v-card-subtitle>
-
-                    <v-divider class="my-4"></v-divider>
-
-                    <v-list dense>
-                        <v-list-item
-                            v-for="(feature, index) in plan.features"
-                            :key="index"
-                        >
-                            <v-icon color="success" class="mr-2"
-                                >mdi-check</v-icon
-                            >
-                            <span>{{ feature }}</span>
-                        </v-list-item>
-                    </v-list>
-
-                    <v-btn
-                        :color="plan.recommended ? 'primary' : 'white'"
-                        class="mt-4"
-                        block
-                        large
-                        :href="plan.route"
-                    >
-                        {{ plan.recommended ? 'Get Started' : 'Choose Plan' }}
-                    </v-btn>
-                </v-card>
-            </v-col>
-        </v-row>
-    </v-container>
-</template>

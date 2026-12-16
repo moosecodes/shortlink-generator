@@ -1,129 +1,62 @@
 <script setup>
-import { router } from '@inertiajs/vue3';
-import { reactive } from 'vue';
-import {
-    VBtn,
-    VDivider,
-    VList,
-    VListItem,
-    VNavigationDrawer,
-} from 'vuetify/lib/components/index.mjs';
+import { Link } from '@inertiajs/vue3';
+import { VChip, VList, VListItem, VListSubheader, VNavigationDrawer } from 'vuetify/components';
 
-const props = defineProps({
-    auth: Object,
-});
+const items = [
+    { title: 'Dashboard', icon: 'mdi-view-dashboard-outline', route: 'dashboard' },
+    { title: 'Links', icon: 'mdi-link-variant', route: 'manage.links', also: ['link.analytics', 'link.update'] },
+    { title: 'Create link', icon: 'mdi-plus-circle-outline', route: 'link.create' },
+];
 
-const state = reactive({
-    drawer: true,
-    rail: false,
-});
+const upcoming = [
+    { title: 'QR codes', icon: 'mdi-qrcode' },
+    { title: 'Pages', icon: 'mdi-file-document-outline' },
+    { title: 'Campaigns', icon: 'mdi-folder-outline' },
+    { title: 'Custom domains', icon: 'mdi-web' },
+];
 
-const navigateTo = (routeName) => {
-    router.get(route(routeName));
-};
+const isActive = (item) => [item.route, ...(item.also ?? [])].some((name) => route().current(name));
 </script>
 
 <template>
-    <v-navigation-drawer
-        v-model="state.drawer"
-        :rail="!state.rail"
-        permanent
-        elevation="2"
-    >
-        <v-list>
-            <v-list-item
-                @click="state.rail = !state?.rail"
-                :prepend-avatar="$page.props.auth.user.profile_photo_url"
-                :title="$page.props.auth.user.name"
-                :subtitle="$page.props.auth.user.email"
+    <v-navigation-drawer permanent width="232" class="app-drawer">
+        <v-list nav density="comfortable" class="px-3 pt-4">
+            <Link
+                v-for="item in items"
+                :key="item.route"
+                :href="route(item.route)"
+                class="text-decoration-none"
             >
+                <v-list-item
+                    :prepend-icon="item.icon"
+                    :title="item.title"
+                    :active="isActive(item)"
+                    color="primary"
+                    rounded="lg"
+                />
+            </Link>
+
+            <v-list-subheader class="mt-4 text-uppercase text-caption">Coming soon</v-list-subheader>
+
+            <v-list-item
+                v-for="item in upcoming"
+                :key="item.title"
+                :prepend-icon="item.icon"
+                :title="item.title"
+                rounded="lg"
+                disabled
+            >
+                <template #append>
+                    <v-chip size="x-small" variant="tonal">Soon</v-chip>
+                </template>
             </v-list-item>
-        </v-list>
-
-        <div v-if="!!state.rail" class="flex justify-center p-4">
-            <v-btn
-                prepend-icon="mdi-plus"
-                type="submit"
-                color="primary"
-                @click="navigateTo('link.create')"
-                class="flex items-center justify-center"
-                block
-            >
-                Create Link
-            </v-btn>
-        </div>
-
-        <v-list>
-            <v-list-item
-                link
-                @click="navigateTo('dashboard')"
-                :active="route().current('dashboard')"
-                prepend-icon="mdi-view-dashboard"
-                title="Dashboard"
-            />
-
-            <v-list-item
-                link
-                @click="navigateTo('manage.links')"
-                :active="route().current('manage.links')"
-                prepend-icon="mdi-link-variant"
-                title="Manage Links"
-            />
-
-            <v-list-item
-                disabled
-                link
-                @click="navigateTo('qr-codes')"
-                :active="route().current('qr-codes')"
-                prepend-icon="mdi-qrcode-scan"
-                title="QR Codes"
-            />
-
-            <v-list-item
-                disabled
-                link
-                @click="navigateTo('pages')"
-                :active="route().current('pages')"
-                prepend-icon="mdi-file-document-outline"
-                title="Pages"
-            />
-
-            <v-list-item
-                disabled
-                link
-                @click="navigateTo('page.analytics')"
-                :active="route().current('page.analytics')"
-                prepend-icon="mdi-google-analytics"
-                title="Analytics"
-            />
-
-            <v-list-item
-                disabled
-                link
-                @click="navigateTo('campaigns')"
-                :active="route().current('campaigns')"
-                prepend-icon="mdi-folder-outline"
-                title="Campaigns"
-            />
-
-            <v-list-item
-                disabled
-                link
-                @click="navigateTo('custom-domains')"
-                :active="route().current('custom-domains')"
-                prepend-icon="mdi-folder-outline"
-                title="Custom Domains"
-            />
-
-            <v-divider />
-
-            <v-list-item
-                disabled
-                prepend-icon="mdi-cog"
-                title="Settings"
-                @click="navigateTo('settings')"
-                :active="route().current('settings')"
-            />
         </v-list>
     </v-navigation-drawer>
 </template>
+
+<style scoped>
+.app-drawer {
+    border-right: 1px solid rgb(var(--v-theme-border)) !important;
+    background: rgb(var(--v-theme-background)) !important;
+}
+</style>

@@ -19,7 +19,7 @@ watchEffect(async () => {
         <div
             v-if="show && message"
             :class="{
-                'bg-indigo-500': style == 'success',
+                'bg-brand-500': style == 'success',
                 'bg-red-700': style == 'danger',
             }"
         >
@@ -29,7 +29,7 @@ watchEffect(async () => {
                         <span
                             class="flex rounded-lg p-2"
                             :class="{
-                                'bg-indigo-600': style == 'success',
+                                'bg-brand-600': style == 'success',
                                 'bg-red-600': style == 'danger',
                             }"
                         >
@@ -76,7 +76,7 @@ watchEffect(async () => {
                             type="button"
                             class="-me-1 flex rounded-md p-2 transition focus:outline-none sm:-me-2"
                             :class="{
-                                'hover:bg-indigo-600 focus:bg-indigo-600':
+                                'hover:bg-brand-600 focus:bg-brand-600':
                                     style == 'success',
                                 'hover:bg-red-600 focus:bg-red-600':
                                     style == 'danger',
