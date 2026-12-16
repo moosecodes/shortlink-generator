@@ -58,6 +58,7 @@ Users create short links with optional custom codes and UTM parameters, share th
 | Geolocation | MaxMind GeoLite2 via `stevebauman/location` |
 | Payments | Stripe via Laravel Cashier |
 | Tooling | Docker (Laravel Sail), Vite, PHPUnit, Laravel Telescope |
+| Production | Docker Compose, FrankenPHP (PHP 8.3 + Caddy), MySQL 8.4, behind a shared Caddy reverse proxy |
 
 ---
 
@@ -195,6 +196,25 @@ The tests run against a separate MySQL `testing` database. They cover link owner
 
 ---
 
+## Deployment
+
+Production runs at **https://shortlink.moosecodes.net** on a DigitalOcean droplet shared with other apps. A shared Caddy reverse proxy terminates TLS; this app runs as three hardened containers (web, scheduler, MySQL) published only on `127.0.0.1`.
+
+```bash
+deploy/deploy.sh v1.0.0 --env ~/shortlink.env   # first deploy, with the secrets file
+deploy/deploy.sh v1.0.1                          # updates
+```
+
+Each deploy builds the image on the server, then:
+
+- backs up the database and runs migrations
+- health-checks the new release before switching to it
+- rolls back to the previous release automatically if the check fails
+
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) covers the layout, first-time setup, day-to-day commands, and how the deploy was tested.
+
+---
+
 ## API Reference
 
 All endpoints are under `/api` and need a signed-in user with a verified email address (Sanctum cookie authentication) unless marked **public**.
@@ -236,6 +256,7 @@ resources/js/
 ├── Components/             # Link cards, QR codes, charts, world map, navigation
 └── utils/requests.js       # API client helpers
 tests/Feature/              # Ownership, critical-path and auth feature tests
+deploy/                     # Production image, compose stack, Caddy site and deploy scripts
 ```
 
 ---
