@@ -22,7 +22,7 @@ class LinkAnalyticsController extends Controller
 
         $data = $this->getClickData($shortlink);
 
-        $graphData = $this->prepareGraphData($data);
+        $graphData = $this->prepareGraphData($shortlink, $data);
 
         $locations = Location::where('user_id', $userId)->get();
 
@@ -33,36 +33,28 @@ class LinkAnalyticsController extends Controller
         ]);
     }
 
-    private function getClickData($shortlink)
+    private function getClickData(Shortlink $shortlink): array
     {
-        $clicksController = new LinkClicksOverTime();
-        $clickData = $clicksController->index($shortlink->id)->getData();
-        $clickData->shortlink_id = $shortlink->id;
-        $clickData->shortCode = $shortlink->short_code;
-
-        return $clickData;
+        return (new LinkClicksOverTime())->chartData($shortlink);
     }
 
-    private function prepareGraphData($data)
+    private function prepareGraphData(Shortlink $shortlink, array $data)
     {
-        $graphData = collect();
-        $graphData->push([
-            'shortlink_id' => $data->shortlink_id,
-            'shortCode' => $data->shortCode,
-            'labels' => $data->labels,
+        return collect([[
+            'shortlink_id' => $shortlink->id,
+            'shortCode' => $shortlink->short_code,
+            'labels' => $data['labels'],
             'datasets' => [
                 [
-                    'label' => "Clicks ($data->shortCode)",
+                    'label' => "Clicks ({$shortlink->short_code})",
                     'backgroundColor' => '#f87979',
                     'borderColor' => '#fff',
                     'borderWidth' => 3,
                     'pointRadius' => 4,
                     'lineTension' => 0.1,
-                    'data' => $data->datasets[0]->data,
+                    'data' => $data['datasets'][0]['data'],
                 ]
             ],
-        ]);
-
-        return $graphData;
+        ]]);
     }
 }

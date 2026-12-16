@@ -18,7 +18,7 @@ class LinkUpdateController extends Controller
         try {
             $validatedData = $this->validateRequest($request);
 
-            $shortlink = $this->findShortlink($request->id);
+            $shortlink = $this->findShortlink($request, $validatedData['id']);
 
             $this->updateShortlink($shortlink, $validatedData);
 
@@ -30,7 +30,7 @@ class LinkUpdateController extends Controller
         } catch (ValidationException $e) {
             return response()->json(['error' => $e->errors()], 422);
         } catch (ModelNotFoundException $e) {
-            return response()->json(['error' => 'Shortlink not found: ' . $e->getMessage()], 404);
+            return response()->json(['error' => 'Shortlink not found'], 404);
         } catch (Exception $e) {
             Log::error('Unexpected error occurred while updating shortlink: ' . $e->getMessage());
             return response()->json(['error' => $e->getMessage()], 500);
@@ -40,7 +40,7 @@ class LinkUpdateController extends Controller
     private function validateRequest(Request $request)
     {
         return $request->validate([
-            'id' => 'required|exists:shortlinks,id',
+            'id' => 'required|string',
             'short_code' => 'required|string',
             'target_url' => 'required|url',
             'metadatas' => 'array',
@@ -49,16 +49,20 @@ class LinkUpdateController extends Controller
         ]);
     }
 
-    private function findShortlink($id)
+    private function findShortlink(Request $request, $id)
     {
-        return Shortlink::where('id', $id)->firstOrFail();
+        return Shortlink::ownedBy($request->user())
+            ->where('id', $id)
+            ->firstOrFail();
     }
 
     private function updateShortlink($shortlink, $validatedData)
     {
-        $validatedData['short_url'] = config('app.url') . '/' . $validatedData['short_code'];
-
-        $shortlink->update($validatedData);
+        $shortlink->update([
+            'short_code' => $validatedData['short_code'],
+            'target_url' => $validatedData['target_url'],
+            'short_url' => config('app.url') . '/' . $validatedData['short_code'],
+        ]);
     }
 
     private function updateMetadata($shortlink, $validatedData)

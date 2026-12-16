@@ -59,6 +59,14 @@ class Shortlink extends Model
             });
     }
 
+    /**
+     * Scope to shortlinks owned by the given user.
+     */
+    public function scopeOwnedBy($query, User $user)
+    {
+        return $query->where('user_id', $user->id);
+    }
+
     public function user()
     {
         return $this->belongsTo(User::class);

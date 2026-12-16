@@ -6,14 +6,15 @@ use App\Http\Controllers\Controller;
 use App\Models\Shortlink;
 use Exception;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
 class LinkDeleteController extends Controller
 {
-    public function index($id)
+    public function index(Request $request, $id)
     {
         try {
-            $shortlink = $this->findShortlinkById($id);
+            $shortlink = $this->findShortlinkById($request, $id);
             $shortlink->delete();
 
             return response()->json(['message' => 'Shortlink deleted successfully']);
@@ -25,8 +26,10 @@ class LinkDeleteController extends Controller
         }
     }
 
-    private function findShortlinkById($id)
+    private function findShortlinkById(Request $request, $shortCode)
     {
-        return Shortlink::where('short_code', $id)->firstOrFail();
+        return Shortlink::ownedBy($request->user())
+            ->where('short_code', $shortCode)
+            ->firstOrFail();
     }
 }
