@@ -1,9 +1,9 @@
 # Deployment
 
-Shortlink runs at **https://shortlink.moosecodes.net** on the `yesterbox` droplet, next to the other apps there. It follows the droplet's conventions (`/opt/edge/README.md` on the server):
+Shortlinks runs at **https://shortlinks.moosecodes.net** on the `yesterbox` droplet, next to the other apps there. It follows the droplet's conventions (`/opt/edge/README.md` on the server):
 
 - **One shared Caddy** (`edge-caddy-1`, `/opt/edge`) owns ports 80 and 443, handles TLS and imports one site file per app from `/opt/caddy-sites/`.
-- **Each app** runs in Docker, published on `127.0.0.1:<port>` only. Shortlink uses **8130**.
+- **Each app** runs in Docker, published on `127.0.0.1:<port>` only. Shortlinks uses **8130**.
 
 ```
 Internet ──443──> edge Caddy ──127.0.0.1:8130──> web (FrankenPHP: Caddy + PHP 8.3)
@@ -21,8 +21,8 @@ Internet ──443──> edge Caddy ──127.0.0.1:8130──> web (FrankenPHP
 | `Caddyfile` | Caddy inside the web container: serves `public/`, runs Laravel, long-caches `/build/*` |
 | `php.ini`, `entrypoint.sh` | Production PHP settings; creates storage folders and caches config, routes and views at start |
 | `compose.production.yaml` | `web`, `scheduler` and `mysql`, with read-only containers, dropped capabilities and memory limits |
-| `shortlink.caddy` | The site block installed as `/opt/caddy-sites/shortlink.caddy` |
-| `shortlink.env.example` | Template for the production secrets file |
+| `shortlinks.caddy` | The site block installed as `/opt/caddy-sites/shortlinks.caddy` |
+| `shortlinks.env.example` | Template for the production secrets file |
 | `deploy.sh` | Runs on your Mac: uploads a release (`git archive`) and starts the remote deploy |
 | `remote-deploy.sh` | Runs on the droplet with sudo: builds, backs up, migrates, health-checks, switches, installs the site file |
 
@@ -30,29 +30,29 @@ Internet ──443──> edge Caddy ──127.0.0.1:8130──> web (FrankenPHP
 
 | What | Where |
 |---|---|
-| Releases | `/opt/shortlink/releases/<vX.Y.Z-sha>`, with `current` pointing at the live one |
-| Secrets | `/opt/shortlink/shared/shortlink.env` (root, 600) |
-| Database files | `/opt/shortlink/shared/data/mysql` |
-| Laravel storage | `/opt/shortlink/shared/data/storage` |
-| Database backups | `/opt/shortlink/shared/backups` (taken before every migration, newest 10 kept) |
+| Releases | `/opt/shortlinks/releases/<vX.Y.Z-sha>`, with `current` pointing at the live one |
+| Secrets | `/opt/shortlinks/shared/shortlinks.env` (root, 600) |
+| Database files | `/opt/shortlinks/shared/data/mysql` |
+| Laravel storage | `/opt/shortlinks/shared/data/storage` |
+| Database backups | `/opt/shortlinks/shared/backups` (taken before every migration, newest 10 kept) |
 
 ## First deploy
 
 1. **Mail:** verify `moosecodes.net` in Resend (add its SPF and DKIM DNS records) and create an API key.
-2. **Maps:** restrict the Google Maps key to `https://shortlink.moosecodes.net/*`.
+2. **Maps:** restrict the Google Maps key to `https://shortlinks.moosecodes.net/*`.
 3. **Secrets:** create the env file and fill in every empty value:
    ```bash
-   cp deploy/shortlink.env.example ~/shortlink.env
+   cp deploy/shortlinks.env.example ~/shortlinks.env
    php -r 'echo "base64:".base64_encode(random_bytes(32)).PHP_EOL;'   # APP_KEY
    openssl rand -base64 32 | tr -d '/+='                              # DB_PASSWORD
    ```
 4. **Deploy:**
    ```bash
    git tag v1.0.0 && git push origin v1.0.0
-   deploy/deploy.sh v1.0.0 --env ~/shortlink.env
+   deploy/deploy.sh v1.0.0 --env ~/shortlinks.env
    ```
    You'll be asked for the `deploy` user's sudo password. Caddy gets the TLS certificate on the first request.
-5. **Check:** open https://shortlink.moosecodes.net/up, register, confirm the email and create a link.
+5. **Check:** open https://shortlinks.moosecodes.net/up, register, confirm the email and create a link.
 
 Never run `db:seed` in production: the seeder creates demo accounts whose password is `password`.
 
@@ -60,7 +60,7 @@ Never run `db:seed` in production: the seeder creates demo accounts whose passwo
 
 ```bash
 git tag v1.0.1 && git push origin v1.0.1
-deploy/deploy.sh v1.0.1                          # add --env ~/shortlink.env if a secret changed
+deploy/deploy.sh v1.0.1                          # add --env ~/shortlinks.env if a secret changed
 ```
 
 The deploy stops before changing anything if the edge Caddy isn't running or the secrets file is incomplete. If the new release fails its health check, the previous release is started again. Migrations are not rolled back; restore the backup it printed if you need to.
@@ -68,8 +68,8 @@ The deploy stops before changing anything if the edge Caddy isn't running or the
 ## Day-to-day commands (on the server)
 
 ```bash
-cd /opt/shortlink/current
-alias dc='sudo SHORTLINK_ENV_FILE=/opt/shortlink/shared/shortlink.env SHORTLINK_DATA_DIR=/opt/shortlink/shared/data SHORTLINK_VERSION=$(basename $(readlink -f .)) docker compose --env-file /opt/shortlink/shared/shortlink.env -f deploy/compose.production.yaml'
+cd /opt/shortlinks/current
+alias dc='sudo SHORTLINKS_ENV_FILE=/opt/shortlinks/shared/shortlinks.env SHORTLINKS_DATA_DIR=/opt/shortlinks/shared/data SHORTLINKS_VERSION=$(basename $(readlink -f .)) docker compose --env-file /opt/shortlinks/shared/shortlinks.env -f deploy/compose.production.yaml'
 
 dc ps                                    # status
 dc logs -f --tail 100 web                # application logs (LOG_CHANNEL=stderr)
@@ -79,7 +79,7 @@ dc exec web php artisan app:generate-shortlink-test-data --user=you@example.com 
 
 **Restore a backup:**
 ```bash
-zcat /opt/shortlink/shared/backups/<file>.sql.gz | dc exec -T mysql sh -c 'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"'
+zcat /opt/shortlinks/shared/backups/<file>.sql.gz | dc exec -T mysql sh -c 'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"'
 ```
 
 ## How it was tested

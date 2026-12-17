@@ -2,7 +2,7 @@
 
 _Last updated: December 16, 2026_
 
-> Shortlink is a portfolio project. This policy describes what the software stores and why, so you can make an informed choice before using a running copy of it.
+> Shortlinks is a portfolio project. This policy describes what the software stores and why, so you can make an informed choice before using a running copy of it.
 
 ## What we collect
 

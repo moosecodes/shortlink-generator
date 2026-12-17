@@ -1,12 +1,12 @@
 # Site block for the Caddy that owns :80/:443 on the droplet (the standalone
 # edge app in /opt/edge, container edge-caddy-1, host network).
-# deploy/remote-deploy.sh installs it as /opt/caddy-sites/shortlink.caddy, which
+# deploy/remote-deploy.sh installs it as /opt/caddy-sites/shortlinks.caddy, which
 # that Caddy imports, then validates the config and reloads Caddy.
 #
 # The app container (127.0.0.1:8130) sets its own headers and compresses; this
 # block adds HSTS. Caddy sends X-Forwarded-For/-Proto, which Laravel trusts from
 # private addresses (bootstrap/app.php), so click analytics see the visitor's IP.
-shortlink.moosecodes.net {
+shortlinks.moosecodes.net {
     header {
         Strict-Transport-Security "max-age=31536000"
         -Server

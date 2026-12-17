@@ -2,15 +2,15 @@
 
 _Last updated: December 16, 2026_
 
-> Shortlink is a portfolio project. It is provided as-is for demonstration, without a service-level agreement.
+> Shortlinks is a portfolio project. It is provided as-is for demonstration, without a service-level agreement.
 
-## Using Shortlink
+## Using Shortlinks
 
-You need an account with a confirmed email address to create links. You may use Shortlink to create short links and QR codes and to view analytics for links in your account. You are responsible for the links you create and for keeping your login details secure.
+You need an account with a confirmed email address to create links. You may use Shortlinks to create short links and QR codes and to view analytics for links in your account. You are responsible for the links you create and for keeping your login details secure.
 
 ## Acceptable use
 
-You may not use Shortlink to link to, or disguise links to:
+You may not use Shortlinks to link to, or disguise links to:
 
 - malware, phishing or other attempts to steal information
 - spam or unsolicited bulk messages
@@ -35,12 +35,12 @@ If you subscribe to a paid plan, payments are processed by Stripe. Plan features
 
 ## No warranty
 
-Shortlink is provided "as is", without warranties of any kind. We don't guarantee that the service will be uninterrupted or error-free, or that links and analytics will never be lost.
+Shortlinks is provided "as is", without warranties of any kind. We don't guarantee that the service will be uninterrupted or error-free, or that links and analytics will never be lost.
 
 ## Limitation of liability
 
-To the extent the law allows, we are not liable for indirect or consequential losses arising from your use of Shortlink. This includes lost profits and lost data.
+To the extent the law allows, we are not liable for indirect or consequential losses arising from your use of Shortlinks. This includes lost profits and lost data.
 
 ## Changes
 
-We may update these terms. The date at the top shows when they last changed. Continuing to use Shortlink after a change means you accept the updated terms.
+We may update these terms. The date at the top shows when they last changed. Continuing to use Shortlinks after a change means you accept the updated terms.

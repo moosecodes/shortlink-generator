@@ -14,7 +14,7 @@ const isDark = computed(() => theme.global.current.value.dark);
         <div class="d-flex align-center w-100 mx-auto px-4" style="max-width: 1200px">
             <Link :href="route('landingPage')" class="d-flex align-center ga-2 text-decoration-none">
                 <ApplicationMark style="height: 30px; width: 30px" />
-                <span class="text-h6 font-weight-bold text-high-emphasis">Shortlink</span>
+                <span class="text-h6 font-weight-bold text-high-emphasis">Shortlinks</span>
             </Link>
 
             <v-btn variant="text" class="ml-6 d-none d-sm-flex" :href="route('pricing')">Pricing</v-btn>
