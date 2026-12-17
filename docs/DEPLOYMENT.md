@@ -1,6 +1,6 @@
 # Deployment
 
-Shortlink runs at **https://shortlink.moosecodes.net** on the `yesterbox` droplet, next to the other apps there. It follows the droplet's conventions (`/opt/edge/README.md` on the server):
+Shortlink runs at **https://shortlinks.moosecodes.net** on the `yesterbox` droplet, next to the other apps there. It follows the droplet's conventions (`/opt/edge/README.md` on the server):
 
 - **One shared Caddy** (`edge-caddy-1`, `/opt/edge`) owns ports 80 and 443, handles TLS and imports one site file per app from `/opt/caddy-sites/`.
 - **Each app** runs in Docker, published on `127.0.0.1:<port>` only. Shortlink uses **8130**.
@@ -39,7 +39,7 @@ Internet ──443──> edge Caddy ──127.0.0.1:8130──> web (FrankenPHP
 ## First deploy
 
 1. **Mail:** verify `moosecodes.net` in Resend (add its SPF and DKIM DNS records) and create an API key.
-2. **Maps:** restrict the Google Maps key to `https://shortlink.moosecodes.net/*`.
+2. **Maps:** restrict the Google Maps key to `https://shortlinks.moosecodes.net/*`.
 3. **Secrets:** create the env file and fill in every empty value:
    ```bash
    cp deploy/shortlink.env.example ~/shortlink.env
@@ -52,7 +52,7 @@ Internet ──443──> edge Caddy ──127.0.0.1:8130──> web (FrankenPHP
    deploy/deploy.sh v1.0.0 --env ~/shortlink.env
    ```
    You'll be asked for the `deploy` user's sudo password. Caddy gets the TLS certificate on the first request.
-5. **Check:** open https://shortlink.moosecodes.net/up, register, confirm the email and create a link.
+5. **Check:** open https://shortlinks.moosecodes.net/up, register, confirm the email and create a link.
 
 Never run `db:seed` in production: the seeder creates demo accounts whose password is `password`.
 

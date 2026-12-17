@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploy a git ref to shortlink.moosecodes.net, from your Mac.
+# Deploy a git ref to shortlinks.moosecodes.net, from your Mac.
 #
 #   deploy/deploy.sh v1.0.0                             # deploy a tag (the usual case)
 #   deploy/deploy.sh v1.0.0 --env ~/shortlink.env       # also install/replace the secrets file

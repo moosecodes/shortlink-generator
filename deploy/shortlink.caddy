@@ -6,7 +6,7 @@
 # The app container (127.0.0.1:8130) sets its own headers and compresses; this
 # block adds HSTS. Caddy sends X-Forwarded-For/-Proto, which Laravel trusts from
 # private addresses (bootstrap/app.php), so click analytics see the visitor's IP.
-shortlink.moosecodes.net {
+shortlinks.moosecodes.net {
     header {
         Strict-Transport-Security "max-age=31536000"
         -Server

@@ -1,4 +1,4 @@
-# Production stack for shortlink.moosecodes.net.
+# Production stack for shortlinks.moosecodes.net.
 # Started by deploy/remote-deploy.sh from /opt/shortlink/releases/<release>,
 # with --env-file /opt/shortlink/shared/shortlink.env (which also fills in the
 # ${DB_*} values below).
