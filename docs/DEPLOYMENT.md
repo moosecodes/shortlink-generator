@@ -3,10 +3,10 @@
 Shortlinks runs at **https://shortlinks.moosecodes.net** on the `yesterbox` droplet, next to the other apps there. It follows the droplet's conventions (`/opt/edge/README.md` on the server):
 
 - **One shared Caddy** (`edge-caddy-1`, `/opt/edge`) owns ports 80 and 443, handles TLS and imports one site file per app from `/opt/caddy-sites/`.
-- **Each app** runs in Docker, published on `127.0.0.1:<port>` only. Shortlinks uses **8130**.
+- **Each app** runs in Docker, published on `127.0.0.1:<port>` only. Shortlinks uses **8140**.
 
 ```
-Internet ──443──> edge Caddy ──127.0.0.1:8130──> web (FrankenPHP: Caddy + PHP 8.3)
+Internet ──443──> edge Caddy ──127.0.0.1:8140──> web (FrankenPHP: Caddy + PHP 8.3)
                                                    │
                                      scheduler ────┤ backend network (no internet)
                                                    │

@@ -8,7 +8,7 @@
 # 1. Creates /opt/shortlinks and installs the secrets file when one was uploaded
 # 2. Unpacks the release and builds the image
 # 3. Starts MySQL, backs up the database (if it has tables) and runs migrations
-# 4. Starts web and scheduler, waits for /up on 127.0.0.1:8130, then points
+# 4. Starts web and scheduler, waits for /up on 127.0.0.1:8140, then points
 #    `current` at the release (or starts the previous release again if the health
 #    check fails; migrations are not rolled back, the backup is kept)
 # 5. Keeps the newest 5 releases (plus current and previous), their images and
@@ -30,7 +30,7 @@ BASE=/opt/shortlinks
 OWNER="${SUDO_USER:-deploy}"
 UPLOADS="$(getent passwd "$OWNER" | cut -d: -f6)/shortlinks-uploads"
 BIND=127.0.0.1               # the edge Caddy uses host networking
-PORT=8130
+PORT=8140
 HEALTH_URL="http://$BIND:$PORT/up"
 EDGE=edge-caddy-1            # the Caddy container, from /opt/edge
 EDGE_CONFIG=/etc/caddy/Caddyfile
