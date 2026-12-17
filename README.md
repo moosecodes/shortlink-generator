@@ -10,7 +10,7 @@
 ![Inertia](https://img.shields.io/badge/Inertia.js-1.x-9553E9)
 ![MySQL](https://img.shields.io/badge/MySQL-8.4-4479A1?logo=mysql&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-75%20passing-2ea44f)
+![Tests](https://img.shields.io/badge/tests-80%20passing-2ea44f)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
 ![Link analytics: stat tiles and a daily clicks chart](docs/screenshots/analytics.png)
@@ -23,7 +23,7 @@ You create a short link, optionally with a custom code and UTM parameters. You s
 - **Security by default:** users can only reach their own links, and other users' links return 404 so the API never confirms they exist. Only accounts with a verified email can create links, and short codes can't shadow app routes.
 - **A hot path that can't break:** the redirect every visitor hits keeps working even if analytics, the database write or the GeoIP lookup fails.
 - **Production operations:** hardened Docker containers behind a shared reverse proxy. Deploys are scripted, back up the database first, check health, and roll back on their own if the check fails. The deploy process was rehearsed against a copy of the server before it ran for real.
-- **Tests that check behaviour:** 75 feature tests on MySQL, the same database engine as production, covering ownership, verification, validation, redirect tracking and edge cases.
+- **Tests that check behaviour:** 80 feature tests on MySQL, the same database engine as production, covering ownership, verification, validation, redirect tracking and edge cases.
 
 <table>
   <tr>
@@ -72,8 +72,8 @@ You create a short link, optionally with a custom code and UTM parameters. You s
 ```mermaid
 flowchart LR
     V[Visitor] -->|GET /code| R[Redirect route<br/>rate limited]
-    R --> E{Expired or<br/>paused?}
-    E -->|yes| X[410 / 400]
+    R --> E{Missing, expired<br/>or paused?}
+    E -->|yes| X[Branded 404 / 410 page]
     E -->|no| T[Record click,<br/>unique visitor, location]
     T --> G[(GeoLite2 file)]
     T --> D[(MySQL)]
@@ -209,7 +209,7 @@ Every endpoint below needs a signed-in user with a verified email address (Sanct
 | `PATCH` | `/api/link/deactivate/{id}` | Pause a link |
 | `DELETE` | `/api/link/delete/{short_code}` | Delete a link |
 | `GET` | `/api/clicks/overtime/{id}` | Daily click counts, formatted for Chart.js |
-| `GET` | `/{short_code}` | **Public** redirect: `302`, or `410` if expired, `400` if paused |
+| `GET` | `/{short_code}` | **Public** redirect: `302`; otherwise a branded page (JSON for API clients) with `404` if missing or paused, `410` if expired |
 
 Validation errors return `422` with errors for each field:
 

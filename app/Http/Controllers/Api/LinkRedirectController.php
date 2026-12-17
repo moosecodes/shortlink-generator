@@ -7,18 +7,29 @@ use App\Models\Shortlink;
 use App\Models\Location;
 use Stevebauman\Location\Facades\Location as LocationService;
 use Exception;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
 class LinkRedirectController extends Controller
 {
+    /**
+     * Why a link can't be followed: [HTTP status, heading, explanation].
+     */
+    private const UNAVAILABLE = [
+        'missing' => [404, "This link doesn't exist", 'Check the address for typos, or ask whoever shared it for a new link.'],
+        'paused' => [404, 'This link is paused', 'Its owner has turned it off for now. Try again later.'],
+        'expired' => [410, 'This link has expired', 'It is no longer available. Ask whoever shared it for a new link.'],
+        'error' => [500, 'Something went wrong', "We couldn't open this link. Please try again in a moment."],
+    ];
+
     public function index(Request $request, $short_code)
     {
         try {
-            $shortlink = Shortlink::where('short_code', $short_code)->firstOrFail();
+            $shortlink = Shortlink::where('short_code', $short_code)->first();
 
-            if (!$shortlink->is_active) return response()->json(['error' => 'Shortlink ' . $short_code . ' is not active!'], 400);
+            if (!$shortlink) return $this->unavailable($request, 'missing');
+            if ($shortlink->isExpired()) return $this->unavailable($request, 'expired');
+            if (!$shortlink->is_active) return $this->unavailable($request, 'paused');
 
             // Analytics must never stop the visitor from being redirected.
             try {
@@ -34,12 +45,26 @@ class LinkRedirectController extends Controller
             }
 
             return redirect()->away($shortlink->destinationUrl());
-        } catch (ModelNotFoundException $e) {
-            return response()->json(['error' => 'Shortlink not found'], 404);
         } catch (Exception $e) {
             Log::error('Unexpected error occurred while redirecting: ' . $e->getMessage());
-            return response()->json(['error' => 'An unexpected error occurred.'], 500);
+            return $this->unavailable($request, 'error');
         }
+    }
+
+    /**
+     * A page for people following the link, or JSON for API clients.
+     */
+    private function unavailable(Request $request, string $reason)
+    {
+        [$status, $title, $message] = self::UNAVAILABLE[$reason];
+
+        if ($request->expectsJson()) {
+            return response()->json(['error' => $title, 'reason' => $reason], $status);
+        }
+
+        return response()
+            ->view('links.unavailable', compact('title', 'message'), $status)
+            ->header('X-Robots-Tag', 'noindex');
     }
 
     private function recordClick(Shortlink $shortlink, Request $request)

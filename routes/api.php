@@ -8,7 +8,6 @@ use App\Http\Controllers\Api\LinkRedirectController;
 use App\Http\Controllers\Api\LinkShowController;
 use App\Http\Controllers\Api\LinkStatusController;
 use App\Http\Controllers\Api\LinkUpdateController;
-use App\Http\Middleware\CheckShortlinkExpiration;
 use App\Http\Controllers\Api\LinkClicksOverTime;
 
 // Signed in, with a verified email address: everything except the redirect below.
@@ -30,5 +29,4 @@ Route::middleware(['auth:sanctum', 'verified', \App\Http\Middleware\LogAuthStatu
 
 // Public route (no authentication required)
 Route::get('/{short_code}', [LinkRedirectController::class, 'index'])
-    ->middleware(CheckShortlinkExpiration::class)
     ->name('api.shortlink.redirect');
