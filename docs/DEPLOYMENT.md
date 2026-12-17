@@ -82,6 +82,17 @@ dc exec web php artisan app:generate-shortlink-test-data --user=you@example.com 
 zcat /opt/shortlinks/shared/backups/<file>.sql.gz | dc exec -T mysql sh -c 'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"'
 ```
 
+## Troubleshooting
+
+**`Bind for 127.0.0.1:8140 failed: port is already allocated`:** another app on the droplet took the port. Find a free one, then change `PORT` in `remote-deploy.sh`, the default in `compose.production.yaml` and the `reverse_proxy` line in `shortlinks.caddy`, and deploy a new tag:
+```bash
+sudo ss -ltnp | grep 127.0.0.1:81    # ports in use
+grep -h reverse_proxy /opt/caddy-sites/*.caddy
+```
+The first deploy hit this (8130 had been taken by another app), which is why Shortlinks uses 8140.
+
+**The health check fails:** the script prints the last web logs and starts the previous release again. Run `dc logs web` (see above) for the full error. A missing or wrong value in the secrets file is the usual cause.
+
 ## How it was tested
 
 `remote-deploy.sh` was run end to end, unmodified, in a Docker-in-Docker copy of the droplet. The copy had the same `/opt` layout, a `deploy` user, and an `edge-caddy-1` built from the same compose file (using local certificates instead of Let's Encrypt). The run covered:
