@@ -2,7 +2,7 @@
 # Deploy a git ref to shortlinks.moosecodes.net, from your Mac.
 #
 #   deploy/deploy.sh v1.0.0                             # deploy a tag (the usual case)
-#   deploy/deploy.sh v1.0.0 --env ~/shortlinks.env       # also install/replace the secrets file
+#   deploy/deploy.sh v1.0.0 --env deploy/shortlinks.env       # also install/replace the secrets file
 #   deploy/deploy.sh                                    # deploy HEAD
 #
 # Uploads `git archive` of the ref to the deploy user's home over the `yesterbox`

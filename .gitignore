@@ -24,3 +24,6 @@ yarn-error.log
 /.zed
 
 .DS_Store
+
+# Production secrets, kept next to their template. Never commit.
+/deploy/shortlinks.env
