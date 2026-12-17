@@ -40,16 +40,16 @@ Internet ──443──> edge Caddy ──127.0.0.1:8130──> web (FrankenPHP
 
 1. **Mail:** verify `moosecodes.net` in Resend (add its SPF and DKIM DNS records) and create an API key.
 2. **Maps:** restrict the Google Maps key to `https://shortlinks.moosecodes.net/*`.
-3. **Secrets:** create the env file and fill in every empty value:
+3. **Secrets:** create the env file and fill in every empty value. `deploy/shortlinks.env` is git-ignored and excluded from the Docker build, so it never leaves your machine except through `--env`:
    ```bash
-   cp deploy/shortlinks.env.example ~/shortlinks.env
+   cp deploy/shortlinks.env.example deploy/shortlinks.env
    php -r 'echo "base64:".base64_encode(random_bytes(32)).PHP_EOL;'   # APP_KEY
    openssl rand -base64 32 | tr -d '/+='                              # DB_PASSWORD
    ```
 4. **Deploy:**
    ```bash
    git tag v1.0.0 && git push origin v1.0.0
-   deploy/deploy.sh v1.0.0 --env ~/shortlinks.env
+   deploy/deploy.sh v1.0.0 --env deploy/shortlinks.env
    ```
    You'll be asked for the `deploy` user's sudo password. Caddy gets the TLS certificate on the first request.
 5. **Check:** open https://shortlinks.moosecodes.net/up, register, confirm the email and create a link.
@@ -60,7 +60,7 @@ Never run `db:seed` in production: the seeder creates demo accounts whose passwo
 
 ```bash
 git tag v1.0.1 && git push origin v1.0.1
-deploy/deploy.sh v1.0.1                          # add --env ~/shortlinks.env if a secret changed
+deploy/deploy.sh v1.0.1                          # add --env deploy/shortlinks.env if a secret changed
 ```
 
 The deploy stops before changing anything if the edge Caddy isn't running or the secrets file is incomplete. If the new release fails its health check, the previous release is started again. Migrations are not rolled back; restore the backup it printed if you need to.

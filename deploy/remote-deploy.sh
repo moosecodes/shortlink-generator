@@ -65,7 +65,7 @@ ENV_FILE="$BASE/shared/shortlinks.env"
 CANDIDATE_ENV="$ENV_FILE"
 [ -f "$UPLOADS/shortlinks.env" ] && CANDIDATE_ENV="$UPLOADS/shortlinks.env"
 [ -f "$CANDIDATE_ENV" ] || {
-  echo "No secrets file. Deploy with --env ~/shortlinks.env (see deploy/shortlinks.env.example)."
+  echo "No secrets file. Deploy with --env deploy/shortlinks.env (see deploy/shortlinks.env.example)."
   echo "Nothing was changed."
   exit 1
 }

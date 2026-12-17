@@ -201,7 +201,7 @@ The tests run against a separate MySQL `testing` database. They cover link owner
 Production runs at **https://shortlinks.moosecodes.net** on a DigitalOcean droplet shared with other apps. A shared Caddy reverse proxy terminates TLS; this app runs as three hardened containers (web, scheduler, MySQL) published only on `127.0.0.1`.
 
 ```bash
-deploy/deploy.sh v1.0.0 --env ~/shortlinks.env   # first deploy, with the secrets file
+deploy/deploy.sh v1.0.0 --env deploy/shortlinks.env   # first deploy, with the secrets file
 deploy/deploy.sh v1.0.1                          # updates
 ```
 
