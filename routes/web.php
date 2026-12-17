@@ -3,7 +3,6 @@
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
-use App\Http\Middleware\CheckShortlinkExpiration;
 use App\Http\Controllers\Api\LinkRedirectController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LinkAnalyticsController;
@@ -89,6 +88,5 @@ Route::get('/pricing', function () {
 
 Route::middleware(['throttle:60,1'])->group(function () {
     Route::get('/{short_code}', [LinkRedirectController::class, 'index'])
-        ->middleware(CheckShortlinkExpiration::class)
         ->name('shortlink.redirect');
 });
