@@ -47,7 +47,7 @@ services:
         VITE_APP_NAME: ${APP_NAME:-Shortlinks}
         VITE_GOOGLE_MAPS_API_KEY: ${VITE_GOOGLE_MAPS_API_KEY:-}
     ports:
-      - "${SHORTLINKS_BIND:-127.0.0.1}:${SHORTLINKS_PORT:-8130}:8080"
+      - "${SHORTLINKS_BIND:-127.0.0.1}:${SHORTLINKS_PORT:-8140}:8080"
     tmpfs:
       - /app/bootstrap/cache:size=8m,uid=10001,gid=10001,mode=0700
       - /tmp:size=64m,uid=10001,gid=10001,mode=1777

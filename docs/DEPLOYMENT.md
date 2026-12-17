@@ -3,10 +3,10 @@
 Shortlinks runs at **https://shortlinks.moosecodes.net** on the `yesterbox` droplet, next to the other apps there. It follows the droplet's conventions (`/opt/edge/README.md` on the server):
 
 - **One shared Caddy** (`edge-caddy-1`, `/opt/edge`) owns ports 80 and 443, handles TLS and imports one site file per app from `/opt/caddy-sites/`.
-- **Each app** runs in Docker, published on `127.0.0.1:<port>` only. Shortlinks uses **8130**.
+- **Each app** runs in Docker, published on `127.0.0.1:<port>` only. Shortlinks uses **8140**.
 
 ```
-Internet ──443──> edge Caddy ──127.0.0.1:8130──> web (FrankenPHP: Caddy + PHP 8.3)
+Internet ──443──> edge Caddy ──127.0.0.1:8140──> web (FrankenPHP: Caddy + PHP 8.3)
                                                    │
                                      scheduler ────┤ backend network (no internet)
                                                    │
@@ -81,6 +81,17 @@ dc exec web php artisan app:generate-shortlink-test-data --user=you@example.com 
 ```bash
 zcat /opt/shortlinks/shared/backups/<file>.sql.gz | dc exec -T mysql sh -c 'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"'
 ```
+
+## Troubleshooting
+
+**`Bind for 127.0.0.1:8140 failed: port is already allocated`:** another app on the droplet took the port. Find a free one, then change `PORT` in `remote-deploy.sh`, the default in `compose.production.yaml` and the `reverse_proxy` line in `shortlinks.caddy`, and deploy a new tag:
+```bash
+sudo ss -ltnp | grep 127.0.0.1:81    # ports in use
+grep -h reverse_proxy /opt/caddy-sites/*.caddy
+```
+The first deploy hit this (8130 had been taken by another app), which is why Shortlinks uses 8140.
+
+**The health check fails:** the script prints the last web logs and starts the previous release again. Run `dc logs web` (see above) for the full error. A missing or wrong value in the secrets file is the usual cause.
 
 ## How it was tested
 

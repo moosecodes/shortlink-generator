@@ -1,26 +1,38 @@
-# 🔗 Shortlink Generator
+# Shortlinks
 
-A full-stack URL shortener with click analytics, QR code tracking and visitor geolocation. Built with **Laravel 11**, **Vue 3** and **Inertia.js**.
+**A full-stack URL shortener with click analytics, QR codes and visitor geolocation, built with Laravel 11, Vue 3 and Inertia.js, and deployed on infrastructure I run myself.**
 
-Users create short links with optional custom codes and UTM parameters, share them as URLs or QR codes, and see where their traffic comes from on a dashboard with time-series charts and a world map.
+**Live:** [shortlinks.moosecodes.net](https://shortlinks.moosecodes.net)
 
 ![Laravel](https://img.shields.io/badge/Laravel-11-FF2D20?logo=laravel&logoColor=white)
-![PHP](https://img.shields.io/badge/PHP-8.2%E2%80%938.4-777BB4?logo=php&logoColor=white)
-![Vue](https://img.shields.io/badge/Vue-3.5-4FC08D?logo=vuedotjs&logoColor=white)
+![PHP](https://img.shields.io/badge/PHP-8.2%2B-777BB4?logo=php&logoColor=white)
+![Vue](https://img.shields.io/badge/Vue-3-4FC08D?logo=vuedotjs&logoColor=white)
 ![Inertia](https://img.shields.io/badge/Inertia.js-1.x-9553E9)
-![MySQL](https://img.shields.io/badge/MySQL-8-4479A1?logo=mysql&logoColor=white)
+![MySQL](https://img.shields.io/badge/MySQL-8.4-4479A1?logo=mysql&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-75%20passing-2ea44f)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
 ![Link analytics: stat tiles and a daily clicks chart](docs/screenshots/analytics.png)
 
+You create a short link, optionally with a custom code and UTM parameters. You share it as a URL or a QR code. Every click is recorded with its time, a unique-visitor check and the visitor's location. You see the results on a dashboard with charts and a world map.
+
+## What this project shows
+
+- **Full-stack product work:** a polished Vue 3 interface with light and dark themes, on a Laravel API with validation, authorization and consistent error responses.
+- **Security by default:** users can only reach their own links, and other users' links return 404 so the API never confirms they exist. Only accounts with a verified email can create links, and short codes can't shadow app routes.
+- **A hot path that can't break:** the redirect every visitor hits keeps working even if analytics, the database write or the GeoIP lookup fails.
+- **Production operations:** hardened Docker containers behind a shared reverse proxy. Deploys are scripted, back up the database first, check health, and roll back on their own if the check fails. The deploy process was rehearsed against a copy of the server before it ran for real.
+- **Tests that check behaviour:** 75 feature tests on MySQL, the same database engine as production, covering ownership, verification, validation, redirect tracking and edge cases.
+
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/dashboard.png" alt="Dashboard with summary tiles and top links"><br><sub><b>Dashboard</b>: totals and top links</sub></td>
-    <td width="50%"><img src="docs/screenshots/links-light.png" alt="Links page in the light theme"><br><sub><b>Links</b>: search, filters and a pause switch (light theme)</sub></td>
+    <td width="50%"><img src="docs/screenshots/dashboard.png" alt="Dashboard with summary tiles and top links"><br><sub><b>Dashboard:</b> totals and top links</sub></td>
+    <td width="50%"><img src="docs/screenshots/links-light.png" alt="Links page in the light theme"><br><sub><b>Links:</b> search, filters and a pause switch (light theme)</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/screenshots/create-link.png" alt="Create link form with UTM parameters and a live preview"><br><sub><b>Create link</b>: custom code, UTM parameters and a live redirect preview</sub></td>
-    <td width="50%"><img src="docs/screenshots/landing.png" alt="Landing page with sign-up and sign-in buttons"><br><sub><b>Landing page</b>: sign up and confirm your email to start creating links</sub></td>
+    <td width="50%"><img src="docs/screenshots/create-link.png" alt="Create link form with UTM parameters and a live preview"><br><sub><b>Create link:</b> custom code, UTM parameters and a live redirect preview</sub></td>
+    <td width="50%"><img src="docs/screenshots/landing.png" alt="Landing page with sign-up and sign-in buttons"><br><sub><b>Landing page:</b> sign up and confirm your email to start</sub></td>
   </tr>
 </table>
 
@@ -28,37 +40,30 @@ Users create short links with optional custom codes and UTM parameters, share th
 
 ## Features
 
-**Links**
-- Short links with a generated code or a custom one (`/my-campaign`)
-- UTM and custom query parameters, added to the target URL when someone follows the link
-- Pause, edit or delete links; links don't expire
-- QR code for every link, with scans counted separately from clicks
-- Creating links needs an account with a verified email address: no anonymous links
-
-**Analytics**
-- Total clicks, unique visitors (by IP) and QR scans for each link
-- Daily click charts (Chart.js)
-- Visitor locations on a Google Map, looked up from a **local MaxMind GeoLite2 database**, so no third-party API is called on each click
-
-**Accounts**
-- Registration with email verification (sent through Resend in production), login, two-factor authentication, browser session management and API tokens (Laravel Jetstream and Fortify)
-- Stripe subscription checkout (Laravel Cashier)
+| | |
+|---|---|
+| **Links** | Generated or custom short codes. UTM and custom query parameters are merged into the destination, keeping its existing query and `#fragment`. Pause, edit and delete links. |
+| **QR codes** | Every link has a QR code. Scans are counted separately from clicks. |
+| **Analytics** | Total clicks, unique visitors and QR scans; daily click charts; a world map of visitor locations. |
+| **Geolocation** | Looked up in a local MaxMind GeoLite2 database, so visitor IPs are never sent to a third-party API. |
+| **Accounts** | Registration with email verification (sent through Resend), two-factor authentication, session management and API tokens. |
+| **Billing** | Stripe subscription checkout through Laravel Cashier. |
 
 ---
 
-## Tech Stack
+## Engineering highlights
 
-| Layer | Technology |
-|---|---|
-| Backend | Laravel 11, PHP 8.2+ |
-| Frontend | Vue 3 (Composition API, `<script setup>`), Inertia.js, Vuetify 3, Tailwind CSS |
-| Auth | Laravel Jetstream, Fortify and Sanctum (SPA cookie auth for the JSON API) |
-| Data | MySQL 8 (tests run on MySQL too), Eloquent ORM, UUID primary keys |
-| Charts and maps | Chart.js via vue-chartjs, vue3-google-map |
-| Geolocation | MaxMind GeoLite2 via `stevebauman/location` |
-| Payments | Stripe via Laravel Cashier |
-| Tooling | Docker (Laravel Sail), Vite, PHPUnit, Laravel Telescope |
-| Production | Docker Compose, FrankenPHP (PHP 8.3 + Caddy), MySQL 8.4, behind a shared Caddy reverse proxy |
+**Ownership is enforced in one place.** Every link lookup goes through a `Shortlink::ownedBy($user)` query scope. Another user's link returns **404, not 403**, so the API can't be used to find out which links exist. Every endpoint is covered by [`LinkOwnershipTest`](tests/Feature/LinkOwnershipTest.php).
+
+**The redirect can't be broken by analytics.** Click, unique-visitor and location tracking run in their own error handler in the [redirect controller](app/Http/Controllers/Api/LinkRedirectController.php). A tracking failure is logged, and the visitor is still redirected.
+
+**Reserved words come from the router.** A custom code like `dashboard` or `login` could never resolve, because those routes match first. Instead of a hand-written blocklist, the [`NotReservedPath`](app/Rules/NotReservedPath.php) rule reads the reserved words from Laravel's router, so routes added later are blocked automatically.
+
+**Real client IPs behind two proxies.** Production traffic passes through the shared Caddy proxy and then the app's own web server. Laravel trusts only private-network proxies, so analytics record the visitor's IP and location rather than a Docker address, and generated URLs use `https`.
+
+**Edits are atomic.** Changing a link's parameters happens in a database transaction, so a failed save never leaves a link with half its UTM parameters.
+
+**Anonymous link creation was removed on purpose.** Open URL shorteners get used to hide phishing links, and that can get a whole domain blocklisted. Every link now has an owner with a confirmed email address, so any link can be traced and turned off.
 
 ---
 
@@ -67,106 +72,92 @@ Users create short links with optional custom codes and UTM parameters, share th
 ```mermaid
 flowchart LR
     V[Visitor] -->|GET /code| R[Redirect route<br/>rate limited]
-    R --> E{Expired or<br/>inactive?}
+    R --> E{Expired or<br/>paused?}
     E -->|yes| X[410 / 400]
     E -->|no| T[Record click,<br/>unique visitor, location]
-    T --> G[(MaxMind<br/>GeoLite2 file)]
+    T --> G[(GeoLite2 file)]
     T --> D[(MySQL)]
-    E -->|no| T2[302 to target URL<br/>+ UTM parameters]
+    E -->|no| RD[302 to destination<br/>+ UTM parameters]
 
     U[Signed-in user] --> I[Inertia pages<br/>Vue 3 + Vuetify]
-    I -->|Sanctum cookie auth| A[JSON API<br/>/api/...]
+    I -->|Sanctum session cookie| A[JSON API /api]
     A --> D
 ```
 
-Pages are server-routed Inertia views, and interactive actions (create, edit, toggle, delete) go through a small JSON API under `/api`. Both share the same session, so the API needs no separate token handling in the browser.
-
-### Data model
+Pages are server-routed Inertia views. Actions such as create, edit, pause and delete go through a small JSON API under `/api`, which shares the browser session, so the front end needs no token handling.
 
 ```mermaid
 erDiagram
     users ||--o{ shortlinks : owns
     shortlinks ||--o{ metadatas : "UTM / custom params"
-    shortlinks ||--o{ clicks_over_times : "every click"
+    shortlinks ||--o{ clicks_over_times : "one row per click"
     shortlinks ||--o{ unique_clicks : "first visit per IP"
     shortlinks ||--o{ locations : "visitor geography"
 ```
 
-Click counts are stored on `shortlinks` so list views are cheap, and each click is also stored as an event row (`clicks_over_times`) for the time-series charts.
+### Design decisions
 
----
-
-## Engineering Highlights
-
-**Users can only see and change their own links.**
-Every lookup goes through a `Shortlink::ownedBy($user)` query scope. A link that belongs to someone else returns **404, not 403**, so the API never confirms that another user's link exists. Feature tests check this for every endpoint ([`LinkOwnershipTest`](tests/Feature/LinkOwnershipTest.php)).
-
-**Analytics can't break a redirect.**
-The redirect is the one path every visitor hits. Click, unique-visitor and geolocation tracking run inside their own error handler: if tracking fails, the error is logged and the visitor is still redirected.
-
-**Short codes can't hide app routes.**
-A custom code like `dashboard` or `login` would never resolve, because those routes match first. Instead of a hard-coded blocklist, the [`NotReservedPath`](app/Rules/NotReservedPath.php) validation rule reads the reserved words from **Laravel's router**, so routes added later are blocked automatically.
-
-**Link edits are all-or-nothing.**
-Editing a link replaces its parameters inside a database transaction, so a failed save never leaves a link with half its UTM parameters.
-
-**The database works beyond MySQL.**
-The schema avoids MySQL-only behavior, such as a foreign key to a non-unique column, which PostgreSQL and MySQL 8.4 reject. Schema changes are added as new migrations with working rollbacks.
-
-**Errors don't leak internals.**
-API errors return a generic message to the client and log the details on the server. Validation failures return standard 422 responses with errors for each field.
-
----
-
-## Design Decisions and Trade-offs
-
-| Decision | Why |
+| Decision | Reasoning |
 |---|---|
-| **UUID primary keys** | IDs in URLs and API calls aren't sequential, so they don't reveal how many links exist and can't be stepped through. |
-| **Counts stored on the link plus an event table** | Link lists read a single row per link, and charts group the event table by day. Costs one extra write per click. |
-| **Unique visitor = unique IP per link** | Simple and needs no cookies. Visitors sharing a network (NAT) are counted once, a known limitation. |
-| **Local GeoIP database** | No per-click API cost or rate limits, and visitor IPs aren't sent to a third party. |
-| **Only verified accounts create links** | Anonymous shorteners get used to hide phishing and malware links, which can get the whole domain flagged. Every link has an owner who confirmed their email address, so it can be traced and turned off. Guest links made before this change still work until they expire. |
-| **Inertia instead of a separate SPA** | Server-side routing and auth with a Vue front end, without maintaining two apps or an auth token flow. |
+| **UUID primary keys** | IDs in URLs and API calls don't reveal how many links exist, and can't be stepped through. |
+| **Counters on the link plus a click event table** | Link lists read one row per link, and charts group the event table by day. The cost is one extra write per click. |
+| **Unique visitor = unique IP per link** | Simple and cookie-free. Visitors behind the same network address are counted once; that's a known limitation. |
+| **Local GeoIP database** | No per-click API cost, no rate limits, and visitor IPs stay private. |
+| **Inertia instead of a separate SPA** | Server-side routing and auth with a Vue front end, without maintaining two apps or a token flow. |
 
 ---
 
-## Getting Started
+## Production
 
-### Requirements
-- Docker Desktop
-- That's all: PHP, Composer, MySQL and Node run in containers via [Laravel Sail](https://laravel.com/docs/sail)
+The app runs on a DigitalOcean droplet that it shares with several other projects.
 
-### Setup
+```
+Internet ──443──> shared Caddy (TLS) ──127.0.0.1:8140──> web (FrankenPHP: Caddy + PHP 8.3)
+                                                           │
+                                             scheduler ────┤ internal network, no internet
+                                                           │
+                                                         MySQL 8.4
+```
+
+- **Hardened containers:** read-only filesystems, all Linux capabilities dropped, an unprivileged user, memory limits, and a database network with no internet access.
+- **One-command deploys:** `deploy/deploy.sh v1.2.0` packages the tagged commit and builds it on the server. It then backs up the database, runs migrations, health-checks the new release and switches traffic to it.
+- **Automatic rollback:** if the new release fails its health check, the previous one is started again. The proxy configuration is validated before reload and restored if invalid.
+- **Rehearsed before it ran:** the deploy script ran end to end against a Docker-in-Docker copy of the server, covering a first deploy, an update and a deliberately broken release. That rehearsal caught a real bug before it reached production.
+
+The full runbook is in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
+---
+
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| Backend | Laravel 11, PHP 8.2+ |
+| Frontend | Vue 3 (`<script setup>`), Inertia.js, Vuetify 3, Tailwind CSS, Vite |
+| Auth | Laravel Jetstream, Fortify and Sanctum |
+| Data | MySQL 8.4, Eloquent, UUID primary keys |
+| Charts and maps | Chart.js (vue-chartjs), Google Maps (vue3-google-map) |
+| Geolocation | MaxMind GeoLite2 via `stevebauman/location` |
+| Email and payments | Resend; Stripe via Laravel Cashier |
+| Production | Docker Compose, FrankenPHP, Caddy |
+| Development | Laravel Sail, PHPUnit, Laravel Telescope |
+
+---
+
+## Running locally
+
+You need **Docker Desktop**. PHP, Composer, MySQL and Node all run in containers through [Laravel Sail](https://laravel.com/docs/sail).
 
 ```bash
 git clone https://github.com/moosecodes/shortlink-generator.git
 cd shortlink-generator
 
-# Install PHP dependencies with a throwaway PHP 8.4 container (no local PHP needed)
+# Install PHP dependencies without a local PHP
 docker run --rm -u "$(id -u):$(id -g)" -v "$(pwd):/var/www/html" -w /var/www/html \
     laravelsail/php84-composer:latest composer install --ignore-platform-reqs
 
-cp .env.example .env
-```
+cp .env.example .env    # optional: add VITE_GOOGLE_MAPS_API_KEY for the visitor map
 
-In `.env`, point the database at Sail's MySQL container:
-
-```dotenv
-DB_CONNECTION=mysql
-DB_HOST=mysql
-DB_PORT=3306
-DB_DATABASE=laravel
-DB_USERNAME=sail
-DB_PASSWORD=password
-
-# Optional: enables the visitor map
-VITE_GOOGLE_MAPS_API_KEY=your-key
-```
-
-Then start the app:
-
-```bash
 ./vendor/bin/sail up -d
 ./vendor/bin/sail artisan key:generate
 ./vendor/bin/sail artisan migrate --seed
@@ -174,62 +165,51 @@ Then start the app:
 ./vendor/bin/sail npm run dev
 ```
 
-Open **http://localhost**. The seeder creates demo accounts, such as `premium1@moosecodes.com` with password `password`.
+Open **http://localhost** and sign in as `premium1@moosecodes.com` with the password `password`. Locally, verification emails are written to the log instead of being sent.
 
-To fill the dashboard with realistic demo data, generate a year of click history for an account:
+To fill the dashboard with a year of realistic traffic, run:
 
 ```bash
 ./vendor/bin/sail artisan app:generate-shortlink-test-data --user=premium1@moosecodes.com
 ```
 
-Each link gets a growth trend with weekday and weekend patterns and occasional traffic spikes. It also gets returning visitors and real locations for its visitor IPs, looked up in the GeoLite2 database. Options: `--links=3`, `--days=365`.
+The generated traffic has growth trends, weekday and weekend patterns, traffic spikes and returning visitors. Visitor locations come from real GeoIP lookups. You can change the amount with `--links=3` and `--days=365`.
 
-> **Local analytics note:** outside production, each click is given a random IP from a fixed list of real public addresses, so the map and unique-visitor counts fill with sample data while you test.
-
-### Running tests
+### Tests
 
 ```bash
 ./vendor/bin/sail artisan test
 ```
 
-The tests run against a separate MySQL `testing` database. They cover link ownership, sign-in and email verification for creating links, short-code validation, metadata updates, redirect tracking (including very long referrers and user agents), per-link location data, the checkout return routes and the consistency of the demo data generator.
+The tests run against a separate MySQL database. They cover:
+- link ownership on every endpoint
+- verified-email requirements
+- short-code validation
+- destination URL merging
+- redirect tracking, including very long referrers and user agents
+- per-link locations and database time zones
+- the demo-data generator
 
 ---
 
-## Deployment
+## API
 
-Production runs at **https://shortlinks.moosecodes.net** on a DigitalOcean droplet shared with other apps. A shared Caddy reverse proxy terminates TLS; this app runs as three hardened containers (web, scheduler, MySQL) published only on `127.0.0.1`.
+Every endpoint below needs a signed-in user with a verified email address (Sanctum session cookie), except the public redirect.
 
-```bash
-deploy/deploy.sh v1.0.0 --env deploy/shortlinks.env   # first deploy, with the secrets file
-deploy/deploy.sh v1.0.1                          # updates
-```
-
-Each deploy builds the image on the server, then:
-
-- backs up the database and runs migrations
-- health-checks the new release before switching to it
-- rolls back to the previous release automatically if the check fails
-
-[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) covers the layout, first-time setup, day-to-day commands, and how the deploy was tested.
-
----
-
-## API Reference
-
-All endpoints are under `/api` and need a signed-in user with a verified email address (Sanctum cookie authentication) unless marked **public**.
+<details>
+<summary>Endpoints</summary>
 
 | Method | Endpoint | Description |
 |---|---|---|
 | `POST` | `/api/manage/new` | Create a link (`target_url`, optional `title`, `custom_short_code`, `metadatas[]`) |
 | `GET` | `/api/links/manage` | List your links |
-| `POST` | `/api/link/details` | Get one of your links and its parameters (`id` = short code) |
-| `PATCH` | `/api/link/edit/byShortCode` | Update short code, target URL and parameters |
-| `PATCH` | `/api/link/activate/{id}` | Turn a link on |
-| `PATCH` | `/api/link/deactivate/{id}` | Turn a link off |
+| `POST` | `/api/link/details` | One of your links with its parameters (`id` = short code) |
+| `PATCH` | `/api/link/edit/byShortCode` | Update the short code, destination and parameters |
+| `PATCH` | `/api/link/activate/{id}` | Resume a link |
+| `PATCH` | `/api/link/deactivate/{id}` | Pause a link |
 | `DELETE` | `/api/link/delete/{short_code}` | Delete a link |
 | `GET` | `/api/clicks/overtime/{id}` | Daily click counts, formatted for Chart.js |
-| `GET` | `/{short_code}` | **Public.** Redirect to the target URL (`410` if expired, `400` if turned off) |
+| `GET` | `/{short_code}` | **Public** redirect: `302`, or `410` if expired, `400` if paused |
 
 Validation errors return `422` with errors for each field:
 
@@ -240,23 +220,24 @@ Validation errors return `422` with errors for each field:
 }
 ```
 
+</details>
+
 ---
 
-## Project Structure
+## Project structure
 
 ```
 app/
-├── Http/Controllers/Api/   # JSON API: create, update, status, delete, redirect, click stats
-├── Http/Middleware/        # Link expiry check on the redirect route
-├── Models/                 # Shortlink, Metadata, ClicksOverTime, UniqueClick, Location
-├── Rules/NotReservedPath   # Short-code validation based on the router
-└── Support/LinkMetadata    # Shared validation and cleanup for UTM and custom parameters
+├── Http/Controllers/Api/   JSON API: create, update, pause, delete, redirect, click stats
+├── Models/                 Shortlink, Metadata, ClicksOverTime, UniqueClick, Location
+├── Rules/NotReservedPath   Short-code validation driven by the router
+└── Support/LinkMetadata    Shared validation and cleanup for UTM and custom parameters
 resources/js/
-├── Pages/                  # Inertia pages (dashboard, link create/edit, analytics, pricing)
-├── Components/             # Link cards, QR codes, charts, world map, navigation
-└── utils/requests.js       # API client helpers
-tests/Feature/              # Ownership, critical-path and auth feature tests
-deploy/                     # Production image, compose stack, Caddy site and deploy scripts
+├── Pages/                  Inertia pages: dashboard, links, create/edit, analytics, pricing
+└── Components/             Link cards, QR codes, charts, world map, navigation
+tests/Feature/              Ownership, verification, redirect and validation tests
+deploy/                     Production image, Compose stack, Caddy site and deploy scripts
+docs/                       Deployment runbook and screenshots
 ```
 
 ---
@@ -264,11 +245,10 @@ deploy/                     # Production image, compose stack, Caddy site and de
 ## Roadmap
 
 - [ ] Stripe webhook to upgrade the account after payment (checkout works; plan limits aren't enforced yet)
-- [ ] Device and browser detection from the user agent
-- [ ] Stricter unique-visitor counting (one row per IP enforced by the database)
-- [ ] Standalone QR code and landing-page builders (already in the navigation)
-- [ ] Download the GeoLite2 database with a license key instead of storing it in the repository
-- [ ] CI pipeline running the tests and Laravel Pint on each push
+- [ ] CI pipeline running the tests and Laravel Pint on every push
+- [ ] Device and browser breakdown from the user agent
+- [ ] One row per visitor enforced by a database constraint
+- [ ] Download the GeoLite2 database with a license key instead of keeping it in the repository
 - [ ] CSV export of analytics
 
 ---
