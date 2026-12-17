@@ -1,0 +1,107 @@
+# Production stack for shortlink.moosecodes.net.
+# Started by deploy/remote-deploy.sh from /opt/shortlink/releases/<release>,
+# with --env-file /opt/shortlink/shared/shortlink.env (which also fills in the
+# ${DB_*} values below).
+#
+# Published only on 127.0.0.1: the edge Caddy (host network, /opt/edge)
+# reaches it, the internet can't.
+name: shortlink
+
+x-app: &app
+  image: shortlink-app:${SHORTLINK_VERSION:-latest}
+  env_file: ${SHORTLINK_ENV_FILE:-/opt/shortlink/shared/shortlink.env}
+  environment:
+    # Fixed by the stack, whatever the env file says.
+    DB_CONNECTION: mysql
+    DB_HOST: mysql
+    DB_PORT: "3306"
+  depends_on:
+    mysql:
+      condition: service_healthy
+  user: "10001:10001"
+  read_only: true
+  volumes:
+    - ${SHORTLINK_DATA_DIR:-/opt/shortlink/shared/data}/storage:/app/storage
+  tmpfs:
+    - /app/bootstrap/cache:size=8m,uid=10001,gid=10001,mode=0700
+    - /tmp:size=64m,uid=10001,gid=10001,mode=1777
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  web:
+    <<: *app
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      args:
+        RELEASE: ${SHORTLINK_VERSION:-dev}
+        VITE_APP_NAME: ${APP_NAME:-Shortlink}
+        VITE_GOOGLE_MAPS_API_KEY: ${VITE_GOOGLE_MAPS_API_KEY:-}
+    ports:
+      - "${SHORTLINK_BIND:-127.0.0.1}:${SHORTLINK_PORT:-8130}:8080"
+    tmpfs:
+      - /app/bootstrap/cache:size=8m,uid=10001,gid=10001,mode=0700
+      - /tmp:size=64m,uid=10001,gid=10001,mode=1777
+      # Caddy's XDG config/data dirs; with admin off and no TLS they stay nearly empty.
+      - /config:size=1m,uid=10001,gid=10001,mode=0700
+      - /data:size=1m,uid=10001,gid=10001,mode=0700
+    networks: [frontend, backend]
+    mem_limit: 384m
+    cpus: 1.0
+    pids_limit: 256
+
+  # Runs scheduled tasks (Telescope pruning) every minute.
+  scheduler:
+    <<: *app
+    command: ["php", "artisan", "schedule:work"]
+    healthcheck:
+      disable: true
+    networks: [backend]
+    mem_limit: 128m
+    cpus: 0.25
+    pids_limit: 64
+
+  mysql:
+    image: mysql:8.4
+    command:
+      # Sized for a small droplet shared with other apps.
+      - --innodb-buffer-pool-size=128M
+      - --performance-schema=OFF
+      - --max-connections=50
+      - --skip-name-resolve
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:?DB_DATABASE missing from shortlink.env}
+      MYSQL_USER: ${DB_USERNAME:?DB_USERNAME missing from shortlink.env}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD missing from shortlink.env}
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    volumes:
+      - ${SHORTLINK_DATA_DIR:-/opt/shortlink/shared/data}/mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u\"$$MYSQL_USER\" -p\"$$MYSQL_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    networks: [backend]
+    mem_limit: 512m
+    cpus: 0.75
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  frontend: {}            # web: published port and outbound (Resend, Stripe)
+  backend:
+    internal: true        # web/scheduler <-> mysql; no route to the internet

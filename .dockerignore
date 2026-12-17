@@ -1,0 +1,23 @@
+# Keep the build context to what the image needs. Never send secrets or local state.
+.git
+.github
+.env
+.env.*
+!.env.example
+node_modules
+vendor
+public/build
+public/hot
+public/storage
+storage/app/*
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/views/*
+storage/logs/*
+storage/pail
+bootstrap/cache/*.php
+docs
+docker
+tests
+.phpunit.cache
+.DS_Store
