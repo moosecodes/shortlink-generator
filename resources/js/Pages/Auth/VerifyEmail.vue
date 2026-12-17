@@ -2,7 +2,7 @@
 import AuthenticationCard from '@/Components/AuthenticationCard.vue';
 import AuthenticationCardLogo from '@/Components/AuthenticationCardLogo.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
 const props = defineProps({
@@ -15,8 +15,10 @@ const submit = () => {
     form.post(route('verification.send'));
 };
 
+const mailFailed = computed(() => usePage().props.mailFailed);
+
 const verificationLinkSent = computed(
-    () => props.status === 'verification-link-sent',
+    () => props.status === 'verification-link-sent' && !mailFailed.value,
 );
 </script>
 
@@ -32,6 +34,14 @@ const verificationLinkSent = computed(
             Before continuing, could you verify your email address by clicking
             on the link we just emailed to you? If you didn't receive the email,
             we will gladly send you another.
+        </div>
+
+        <div
+            v-if="mailFailed"
+            role="alert"
+            class="mb-4 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm font-medium text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300"
+        >
+            We couldn't send the email just now. Please try again in a few minutes.
         </div>
 
         <div

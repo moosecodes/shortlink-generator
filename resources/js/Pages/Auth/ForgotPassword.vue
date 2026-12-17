@@ -5,11 +5,14 @@ import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
-import { Head, useForm } from '@inertiajs/vue3';
+import { Head, useForm, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
 
 defineProps({
     status: String,
 });
+
+const mailFailed = computed(() => usePage().props.mailFailed);
 
 const form = useForm({
     email: '',
@@ -35,7 +38,15 @@ const submit = () => {
         </div>
 
         <div
-            v-if="status"
+            v-if="mailFailed"
+            role="alert"
+            class="mb-4 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm font-medium text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300"
+        >
+            We couldn't send the email just now. Please try again in a few minutes.
+        </div>
+
+        <div
+            v-if="status && !mailFailed"
             class="mb-4 text-sm font-medium text-green-600 dark:text-green-400"
         >
             {{ status }}

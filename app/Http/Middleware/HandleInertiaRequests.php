@@ -32,6 +32,8 @@ class HandleInertiaRequests extends Middleware
     {
         return [
             ...parent::share($request),
+            // Read once, on the next page that renders (sign-up redirects twice first).
+            'mailFailed' => fn () => $request->hasSession() && $request->session()->pull('mail_failed', false),
             'ziggy' => fn () => [
                 ...(new Ziggy)->toArray(),
                 'location' => $request->url(),
