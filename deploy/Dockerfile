@@ -1,4 +1,4 @@
-# The Shortlink production image: Laravel on FrankenPHP (PHP 8.3 with Caddy built
+# The Shortlinks production image: Laravel on FrankenPHP (PHP 8.3 with Caddy built
 # in), running as an unprivileged user. Built from the repo root by
 # deploy/compose.production.yaml; the same image runs the web server, the
 # scheduler and one-off commands such as migrations.
@@ -24,7 +24,7 @@ RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
 COPY --from=vendor /app/vendor ./vendor
 COPY vite.config.js tailwind.config.js postcss.config.js jsconfig.json ./
 COPY resources ./resources
-ARG VITE_APP_NAME=Shortlink
+ARG VITE_APP_NAME=Shortlinks
 ARG VITE_GOOGLE_MAPS_API_KEY=
 ENV VITE_APP_NAME=$VITE_APP_NAME VITE_GOOGLE_MAPS_API_KEY=$VITE_GOOGLE_MAPS_API_KEY
 # Client bundle only: the app doesn't run an Inertia SSR server.
@@ -42,9 +42,9 @@ RUN install-php-extensions pdo_mysql bcmath intl zip opcache pcntl exif gd \
  && groupadd --system --gid 10001 app \
  && useradd --system --uid 10001 --gid app --home-dir /app --shell /usr/sbin/nologin app
 
-COPY deploy/php.ini "$PHP_INI_DIR/conf.d/zz-shortlink.ini"
+COPY deploy/php.ini "$PHP_INI_DIR/conf.d/zz-shortlinks.ini"
 COPY deploy/Caddyfile /etc/caddy/Caddyfile
-COPY deploy/entrypoint.sh /usr/local/bin/shortlink-entrypoint
+COPY deploy/entrypoint.sh /usr/local/bin/shortlinks-entrypoint
 
 WORKDIR /app
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
@@ -58,7 +58,7 @@ RUN composer dump-autoload --optimize --no-dev --classmap-authoritative \
  && php artisan package:discover --ansi \
  && rm -f public/hot /usr/bin/composer \
  && ln -sfn ../storage/app/public public/storage \
- && chmod +x /usr/local/bin/shortlink-entrypoint
+ && chmod +x /usr/local/bin/shortlinks-entrypoint
 
 # The release name (vX.Y.Z-<sha>), served at /version.txt.
 ARG RELEASE=dev
@@ -68,7 +68,7 @@ RUN printf '%s\n' "$RELEASE" > public/version.txt
 # bootstrap/cache/ are mounted writable by compose.
 USER 10001:10001
 EXPOSE 8080
-ENTRYPOINT ["shortlink-entrypoint"]
+ENTRYPOINT ["shortlinks-entrypoint"]
 CMD ["frankenphp", "run", "--config", "/etc/caddy/Caddyfile"]
 HEALTHCHECK --interval=30s --timeout=3s --start-period=20s --retries=3 \
   CMD curl -fsS http://127.0.0.1:8080/up >/dev/null || exit 1

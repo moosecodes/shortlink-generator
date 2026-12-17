@@ -45,7 +45,7 @@ const logout = () => router.post(route('logout'));
             >
                 <ApplicationMark style="height: 30px; width: 30px" />
                 <span class="text-h6 font-weight-bold text-high-emphasis">
-                    Shortlink
+                    Shortlinks
                 </span>
             </Link>
 

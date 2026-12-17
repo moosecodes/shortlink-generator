@@ -2,7 +2,7 @@
 # Deploy a git ref to shortlinks.moosecodes.net, from your Mac.
 #
 #   deploy/deploy.sh v1.0.0                             # deploy a tag (the usual case)
-#   deploy/deploy.sh v1.0.0 --env ~/shortlink.env       # also install/replace the secrets file
+#   deploy/deploy.sh v1.0.0 --env ~/shortlinks.env       # also install/replace the secrets file
 #   deploy/deploy.sh                                    # deploy HEAD
 #
 # Uploads `git archive` of the ref to the deploy user's home over the `yesterbox`
@@ -29,7 +29,7 @@ if [[ "$REF" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
 else
   NAME="$(git describe --tags --always "$REF" | tr -c 'A-Za-z0-9._\n-' '-')-$SHA"
 fi
-UPLOADS='~/shortlink-uploads'
+UPLOADS='~/shortlinks-uploads'
 
 if [ "$REF" = "HEAD" ] && [ -n "$(git status --porcelain)" ]; then
   echo "Note: uncommitted changes are NOT deployed (git archive uses the commit)."
@@ -41,8 +41,8 @@ git archive --format=tar.gz "$REF" | ssh "$HOST" "cat > $UPLOADS/$NAME.tar.gz"
 git show "$REF:deploy/remote-deploy.sh" | ssh "$HOST" "cat > $UPLOADS/remote-deploy.sh"
 if [ -n "$ENV_FILE" ]; then
   echo "Uploading the secrets file"
-  ssh "$HOST" "umask 077 && cat > $UPLOADS/shortlink.env" < "$ENV_FILE"
+  ssh "$HOST" "umask 077 && cat > $UPLOADS/shortlinks.env" < "$ENV_FILE"
 fi
 
 echo "Running the deploy on $HOST (sudo password needed)"
-ssh -t "$HOST" "sudo bash $UPLOADS/remote-deploy.sh '$NAME' \$HOME/shortlink-uploads/$NAME.tar.gz"
+ssh -t "$HOST" "sudo bash $UPLOADS/remote-deploy.sh '$NAME' \$HOME/shortlinks-uploads/$NAME.tar.gz"

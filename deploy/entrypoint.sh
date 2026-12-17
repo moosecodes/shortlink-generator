@@ -1,6 +1,6 @@
 #!/bin/sh
-# Entrypoint for every Shortlink container (web, scheduler, one-off commands).
-# The environment comes from /opt/shortlink/shared/shortlink.env via compose;
+# Entrypoint for every Shortlinks container (web, scheduler, one-off commands).
+# The environment comes from /opt/shortlinks/shared/shortlinks.env via compose;
 # there is no .env file in the image.
 set -e
 cd /app

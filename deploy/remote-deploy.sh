@@ -5,7 +5,7 @@
 #
 # 0. Stops before changing anything if the edge Caddy (edge-caddy-1) isn't running,
 #    /opt/caddy-sites is missing, or the secrets file is incomplete
-# 1. Creates /opt/shortlink and installs the secrets file when one was uploaded
+# 1. Creates /opt/shortlinks and installs the secrets file when one was uploaded
 # 2. Unpacks the release and builds the image
 # 3. Starts MySQL, backs up the database (if it has tables) and runs migrations
 # 4. Starts web and scheduler, waits for /up on 127.0.0.1:8130, then points
@@ -13,29 +13,29 @@
 #    check fails; migrations are not rolled back, the backup is kept)
 # 5. Keeps the newest 5 releases (plus current and previous), their images and
 #    the newest 10 database backups
-# 6. If deploy/shortlink.caddy changed, installs it as /opt/caddy-sites/shortlink.caddy,
+# 6. If deploy/shortlinks.caddy changed, installs it as /opt/caddy-sites/shortlinks.caddy,
 #    validates and reloads Caddy, and puts the previous file back if either fails
 #
 # Layout:
-#   /opt/shortlink/releases/<release>     unpacked releases, `current` symlink
-#   /opt/shortlink/shared/shortlink.env   secrets (root, 600)
-#   /opt/shortlink/shared/data/mysql      database files (mysql user)
-#   /opt/shortlink/shared/data/storage    Laravel storage: uploads, sessions (app user)
-#   /opt/shortlink/shared/backups         gzipped mysqldumps taken before migrations
+#   /opt/shortlinks/releases/<release>     unpacked releases, `current` symlink
+#   /opt/shortlinks/shared/shortlinks.env  secrets (root, 600)
+#   /opt/shortlinks/shared/data/mysql      database files (mysql user)
+#   /opt/shortlinks/shared/data/storage    Laravel storage: uploads, sessions (app user)
+#   /opt/shortlinks/shared/backups         gzipped mysqldumps taken before migrations
 set -euo pipefail
 
 RELEASE_NAME="${1:-}"
 TARBALL="${2:-}"
-BASE=/opt/shortlink
+BASE=/opt/shortlinks
 OWNER="${SUDO_USER:-deploy}"
-UPLOADS="$(getent passwd "$OWNER" | cut -d: -f6)/shortlink-uploads"
+UPLOADS="$(getent passwd "$OWNER" | cut -d: -f6)/shortlinks-uploads"
 BIND=127.0.0.1               # the edge Caddy uses host networking
 PORT=8130
 HEALTH_URL="http://$BIND:$PORT/up"
 EDGE=edge-caddy-1            # the Caddy container, from /opt/edge
 EDGE_CONFIG=/etc/caddy/Caddyfile
 SITES_DIR=/opt/caddy-sites   # imported by the edge Caddy
-SITE_FILE="$SITES_DIR/shortlink.caddy"
+SITE_FILE="$SITES_DIR/shortlinks.caddy"
 DOMAIN=shortlinks.moosecodes.net
 APP_UID=10001                # the app user in deploy/Dockerfile
 MYSQL_UID=999                # the mysql user in mysql:8.4
@@ -61,11 +61,11 @@ fi
 [ -d "$SITES_DIR" ] || { echo "$SITES_DIR is missing (it should come with /opt/edge). Nothing was changed."; exit 1; }
 [ -f "$TARBALL" ] || { echo "Release archive not found: $TARBALL. Nothing was changed."; exit 1; }
 
-ENV_FILE="$BASE/shared/shortlink.env"
+ENV_FILE="$BASE/shared/shortlinks.env"
 CANDIDATE_ENV="$ENV_FILE"
-[ -f "$UPLOADS/shortlink.env" ] && CANDIDATE_ENV="$UPLOADS/shortlink.env"
+[ -f "$UPLOADS/shortlinks.env" ] && CANDIDATE_ENV="$UPLOADS/shortlinks.env"
 [ -f "$CANDIDATE_ENV" ] || {
-  echo "No secrets file. Deploy with --env ~/shortlink.env (see deploy/shortlink.env.example)."
+  echo "No secrets file. Deploy with --env ~/shortlinks.env (see deploy/shortlinks.env.example)."
   echo "Nothing was changed."
   exit 1
 }
@@ -108,8 +108,8 @@ PREVIOUS=""
 
 compose() {
   local dir="$1"; shift
-  (cd "$dir" && SHORTLINK_VERSION="$(basename "$dir")" SHORTLINK_BIND="$BIND" SHORTLINK_PORT="$PORT" \
-    SHORTLINK_ENV_FILE="$ENV_FILE" SHORTLINK_DATA_DIR="$BASE/shared/data" \
+  (cd "$dir" && SHORTLINKS_VERSION="$(basename "$dir")" SHORTLINKS_BIND="$BIND" SHORTLINKS_PORT="$PORT" \
+    SHORTLINKS_ENV_FILE="$ENV_FILE" SHORTLINKS_DATA_DIR="$BASE/shared/data" \
     docker compose --env-file "$ENV_FILE" -f deploy/compose.production.yaml "$@")
 }
 
@@ -166,7 +166,7 @@ echo "Live: $(curl -fsS "http://$BIND:$PORT/version.txt" 2>/dev/null || echo "$R
 ls -1dt "$BASE"/releases/* | tail -n +$((KEEP + 1)) | while read -r old; do
   [ "$old" = "$RELEASE" ] || [ "$old" = "$PREVIOUS" ] || rm -rf "$old"
 done
-docker images --format '{{.Repository}}:{{.Tag}}' | { grep -E '^shortlink-app:' || true; } | while read -r image; do
+docker images --format '{{.Repository}}:{{.Tag}}' | { grep -E '^shortlinks-app:' || true; } | while read -r image; do
   [ -d "$BASE/releases/${image#*:}" ] || docker rmi "$image" >/dev/null 2>&1 || true
 done
 docker image prune -f >/dev/null
@@ -177,7 +177,7 @@ docker image prune -f >/dev/null
 # ----------------------------------------------------------------- 6. Caddy
 # The edge Caddy imports every /opt/caddy-sites/*.caddy file. Install this
 # site's block there, never in /opt/edge or another app's file.
-SITE_SRC="$RELEASE/deploy/shortlink.caddy"
+SITE_SRC="$RELEASE/deploy/shortlinks.caddy"
 if cmp -s "$SITE_SRC" "$SITE_FILE"; then
   log "Caddy already serves $DOMAIN"
 else

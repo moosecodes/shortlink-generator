@@ -1,8 +1,8 @@
-# Caddy inside the Shortlink web container (FrankenPHP): serves public/ and runs
+# Caddy inside the Shortlinks web container (FrankenPHP): serves public/ and runs
 # Laravel for everything else.
 #
 # TLS and HSTS happen at the droplet's edge Caddy (edge-caddy-1, site block
-# deploy/shortlink.caddy), which reaches this container through the published
+# deploy/shortlinks.caddy), which reaches this container through the published
 # port 127.0.0.1:8130 -> :8080. The container runs as an unprivileged user, so
 # it listens on 8080, not 80.
 {
