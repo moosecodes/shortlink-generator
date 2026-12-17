@@ -81,4 +81,31 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return $this->hasMany(Shortlink::class);
     }
+
+    public function sendEmailVerificationNotification(): void
+    {
+        $this->sendMailSafely(fn () => parent::sendEmailVerificationNotification());
+    }
+
+    public function sendPasswordResetNotification($token): void
+    {
+        $this->sendMailSafely(fn () => parent::sendPasswordResetNotification($token));
+    }
+
+    /**
+     * A mail provider outage must not turn sign-up or a password reset into a 500.
+     * The failure is logged and flagged so the page can tell the user to retry.
+     */
+    private function sendMailSafely(callable $send): void
+    {
+        try {
+            $send();
+        } catch (\Throwable $e) {
+            report($e);
+
+            if (request()->hasSession()) {
+                request()->session()->put('mail_failed', true);
+            }
+        }
+    }
 }
